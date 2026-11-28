@@ -1,44 +1,90 @@
-export type Task = {
-  id: string
-  title: string
-  description: string
-  priority: 'low' | 'medium' | 'high'
-  status: 'todo' | 'in-progress' | 'done'
-  assignee: string
-  dueDate: string
+import { Calendar, Tag, User } from 'lucide-react'
+import { Badge, type BadgeProps } from '@/components/ui/Badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
+import type { Task, TaskPriority, TaskStatus } from '@/lib/mock-data'
+
+export type { Task }
+
+const PRIORITY_VARIANT: Record<TaskPriority, BadgeProps['variant']> = {
+  critical: 'critical',
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
 }
 
-const PRIORITY_STYLES = {
-  low: 'bg-green-100 text-green-700',
-  medium: 'bg-yellow-100 text-yellow-700',
-  high: 'bg-red-100 text-red-700',
+const STATUS_VARIANT: Record<TaskStatus, BadgeProps['variant']> = {
+  backlog: 'backlog',
+  todo: 'todo',
+  'in-progress': 'in-progress',
+  review: 'review',
+  done: 'done',
 }
 
-const STATUS_STYLES = {
-  todo: 'bg-gray-100 text-gray-600',
-  'in-progress': 'bg-blue-100 text-blue-700',
-  done: 'bg-emerald-100 text-emerald-700',
+const STATUS_LABEL: Record<TaskStatus, string> = {
+  backlog: 'Backlog',
+  todo: 'To Do',
+  'in-progress': 'In Progress',
+  review: 'Review',
+  done: 'Done',
 }
 
 export default function TaskCard({ task }: { task: Task }) {
+  const isOverdue = task.status !== 'done' && new Date(task.dueDate) < new Date()
+
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 flex flex-col gap-2 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-gray-800 text-sm">{task.title}</h3>
-        <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${PRIORITY_STYLES[task.priority]}`}>
-          {task.priority}
-        </span>
-      </div>
-      <p className="text-xs text-gray-500 line-clamp-2">{task.description}</p>
-      <div className="flex items-center justify-between mt-1">
-        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLES[task.status]}`}>
-          {task.status}
-        </span>
-        <div className="flex items-center gap-2 text-xs text-gray-400">
-          <span>👤 {task.assignee}</span>
-          <span>📅 {task.dueDate}</span>
+    <Card className="flex flex-col hover:shadow-md transition-shadow">
+      <CardHeader>
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="line-clamp-2 leading-snug">{task.title}</CardTitle>
+          <Badge variant={PRIORITY_VARIANT[task.priority]} className="shrink-0 capitalize">
+            {task.priority}
+          </Badge>
         </div>
-      </div>
-    </div>
+        <p className="text-xs text-gray-500 line-clamp-2 mt-1">{task.description}</p>
+      </CardHeader>
+
+      <CardContent className="flex flex-col gap-3">
+        {/* Progress bar */}
+        {task.progress > 0 && (
+          <div>
+            <div className="flex justify-between text-xs text-gray-400 mb-1">
+              <span>Progress</span>
+              <span>{task.progress}%</span>
+            </div>
+            <div className="w-full bg-gray-100 rounded-full h-1.5">
+              <div
+                className="bg-indigo-500 h-1.5 rounded-full transition-all"
+                style={{ width: `${task.progress}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Tags */}
+        {task.tags.length > 0 && (
+          <div className="flex items-center gap-1 flex-wrap">
+            <Tag className="w-3 h-3 text-gray-400" />
+            {task.tags.map((tag) => (
+              <Badge key={tag} variant="outline">{tag}</Badge>
+            ))}
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+          <Badge variant={STATUS_VARIANT[task.status]}>{STATUS_LABEL[task.status]}</Badge>
+          <div className="flex items-center gap-3 text-xs text-gray-400">
+            <span className="flex items-center gap-1">
+              <User className="w-3 h-3" />
+              {task.assignee.split(' ')[0]}
+            </span>
+            <span className={`flex items-center gap-1 ${isOverdue ? 'text-red-500' : ''}`}>
+              <Calendar className="w-3 h-3" />
+              {task.dueDate}
+            </span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
