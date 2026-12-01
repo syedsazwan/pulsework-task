@@ -1,5 +1,7 @@
 import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useSettings } from '@/context/SettingsContext'
+import { useTasks } from '@/context/TaskContext'
 import { cn } from '@/lib/utils'
 
 export type PageId = 'dashboard' | 'tasks' | 'analytics' | 'settings'
@@ -18,6 +20,11 @@ interface SidebarProps {
 
 export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
+  const { workspaceName } = useSettings()
+  const { tasks } = useTasks()
+
+  const doneCount = tasks.filter((t) => t.status === 'done').length
+  const progressPct = tasks.length === 0 ? 0 : Math.round((doneCount / tasks.length) * 100)
 
   return (
     <aside
@@ -28,6 +35,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
     >
       {/* Collapse toggle */}
       <button
+        type="button"
         onClick={() => setCollapsed((c) => !c)}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         className="absolute -right-3 top-6 w-6 h-6 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-500 hover:text-indigo-600 z-10 cursor-pointer"
@@ -41,6 +49,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
         {NAV_ITEMS.map(({ label, icon: Icon, page }) => (
           <button
             key={page}
+            type="button"
             onClick={() => onNavigate(page)}
             title={collapsed ? label : undefined}
             className={cn(
@@ -51,16 +60,42 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
             )}
           >
             <Icon className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>{label}</span>}
+            {!collapsed && (
+              <>
+                <span className="flex-1">{label}</span>
+                {page === 'tasks' && (
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+                    {tasks.length}
+                  </span>
+                )}
+              </>
+            )}
           </button>
         ))}
       </nav>
 
-      {/* Workspace badge */}
+      {/* Sprint progress & Workspace badge */}
       {!collapsed && (
-        <div className="mt-auto mx-2 px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-100">
-          <p className="text-xs font-medium text-indigo-700">Enterprise Workspace</p>
-          <p className="text-xs text-indigo-500 mt-0.5">5 members · Free trial</p>
+        <div className="mt-auto flex flex-col gap-2 mx-2">
+          <div className="px-3 py-2.5 rounded-lg bg-white border border-gray-200">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="font-medium text-gray-700">Sprint Progress</span>
+              <span className="font-semibold text-indigo-600">{progressPct}%</span>
+            </div>
+            <div className="w-full bg-gray-100 rounded-full h-1.5">
+              <div
+                className="bg-indigo-500 h-1.5 rounded-full transition-all"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1.5">
+              {doneCount} of {tasks.length} tasks done
+            </p>
+          </div>
+          <div className="px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-100">
+            <p className="text-xs font-medium text-indigo-700 truncate">{workspaceName}</p>
+            <p className="text-xs text-indigo-500 mt-0.5">5 members · Active</p>
+          </div>
         </div>
       )}
     </aside>

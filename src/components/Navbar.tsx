@@ -1,16 +1,28 @@
 import { Bell, Search, Settings, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { PageId } from '@/components/Sidebar'
+import { useSettings } from '@/context/SettingsContext'
 
 interface NavbarProps {
   onNavigate: (page: PageId) => void
 }
 
 export default function Navbar({ onNavigate }: NavbarProps) {
+  const { profile } = useSettings()
+  const initials =
+    profile.name
+      .trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'U'
+
   return (
     <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6 shrink-0 z-10">
       {/* Brand */}
       <button
+        type="button"
         onClick={() => onNavigate('dashboard')}
         className="flex items-center gap-2 cursor-pointer"
       >
@@ -40,9 +52,14 @@ export default function Navbar({ onNavigate }: NavbarProps) {
         <Button variant="ghost" size="icon" onClick={() => onNavigate('settings')} aria-label="Settings">
           <Settings className="w-4 h-4" />
         </Button>
-        <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold text-xs cursor-pointer select-none">
-          U
-        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('settings')}
+          title={`${profile.name} (${profile.role})`}
+          className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold text-xs cursor-pointer select-none"
+        >
+          {initials}
+        </button>
       </div>
     </header>
   )

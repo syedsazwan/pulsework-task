@@ -1,0 +1,108 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+
+export interface UserProfile {
+  name: string
+  email: string
+  role: string
+}
+
+export interface NotificationSettings {
+  emailAlerts: boolean
+  taskReminders: boolean
+  weeklyDigest: boolean
+  slackIntegration: boolean
+}
+
+export type ThemeMode = 'light' | 'dark'
+
+interface SettingsContextValue {
+  profile: UserProfile
+  setProfile: (profile: UserProfile) => void
+  theme: ThemeMode
+  setTheme: (theme: ThemeMode) => void
+  notifications: NotificationSettings
+  toggleNotification: (key: keyof NotificationSettings) => void
+  apiKey: string
+  regenerateApiKey: () => void
+  workspaceName: string
+  setWorkspaceName: (name: string) => void
+  apiEndpoint: string
+  setApiEndpoint: (url: string) => void
+  resetWorkspace: () => void
+}
+
+const DEFAULTS = {
+  profile: { name: 'John Doe', email: 'admin@pulseworks.ai', role: 'Administrator' },
+  theme: 'light' as ThemeMode,
+  notifications: {
+    emailAlerts: true,
+    taskReminders: true,
+    weeklyDigest: false,
+    slackIntegration: false,
+  },
+  apiKey: 'pw_demo_placeholder_0000000000000000',
+  workspaceName: 'PulseWorks AI',
+  apiEndpoint: '',
+}
+
+const SettingsContext = createContext<SettingsContextValue | null>(null)
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [profile, setProfile]             = useState<UserProfile>(DEFAULTS.profile)
+  const [theme, setTheme]                 = useState<ThemeMode>(DEFAULTS.theme)
+  const [notifications, setNotifications] = useState<NotificationSettings>(DEFAULTS.notifications)
+  const [apiKey, setApiKey]               = useState<string>(DEFAULTS.apiKey)
+  const [workspaceName, setWorkspaceName] = useState<string>(DEFAULTS.workspaceName)
+  const [apiEndpoint, setApiEndpoint]     = useState<string>(DEFAULTS.apiEndpoint)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
+  function toggleNotification(key: keyof NotificationSettings) {
+    setNotifications((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  function regenerateApiKey() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+    const rand = Array.from({ length: 32 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+    setApiKey(`pw_demo_${rand}`)
+  }
+
+  function resetWorkspace() {
+    setWorkspaceName(DEFAULTS.workspaceName)
+    setApiEndpoint(DEFAULTS.apiEndpoint)
+    setNotifications(DEFAULTS.notifications)
+    setProfile(DEFAULTS.profile)
+  }
+
+  return (
+    <SettingsContext.Provider
+      value={{
+        profile,
+        setProfile,
+        theme,
+        setTheme,
+        notifications,
+        toggleNotification,
+        apiKey,
+        regenerateApiKey,
+        workspaceName,
+        setWorkspaceName,
+        apiEndpoint,
+        setApiEndpoint,
+        resetWorkspace,
+      }}
+    >
+      {children}
+    </SettingsContext.Provider>
+  )
+}
+
+export function useSettings(): SettingsContextValue {
+  const ctx = useContext(SettingsContext)
+  if (!ctx) {
+    throw new Error('useSettings must be used within a SettingsProvider')
+  }
+  return ctx
+}
