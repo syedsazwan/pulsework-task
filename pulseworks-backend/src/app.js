@@ -9,6 +9,7 @@ import {
 } from "./middleware/security.js";
 import { createTaskRouter } from "./routes/taskRoutes.js";
 import { createUserRouter } from "./routes/userRoutes.js";
+import uploadRouter from "./routes/uploadRoutes.js";
 
 const DB_STATES = ["disconnected", "connected", "connecting", "disconnecting"];
 
@@ -22,7 +23,9 @@ export function createApp({
   app.disable("x-powered-by");
 
   // 1. Security headers via Helmet.js
-  app.use(createHelmetMiddleware());
+  app.use(createHelmetMiddleware({
+    extraImgSrc: ["https://res.cloudinary.com"],
+  }));
 
   // 2. Strict CORS restriction
   app.use(createCorsMiddleware(corsOrigins));
@@ -49,6 +52,7 @@ export function createApp({
   // 6. Sanitized CRUD API routes
   app.use("/api/tasks", createTaskRouter({ TaskModel, UserModel }));
   app.use("/api/users", createUserRouter({ UserModel }));
+  app.use("/api/upload", uploadRouter);
 
   // 7. 404 & Global error middleware
   app.use(notFoundHandler);

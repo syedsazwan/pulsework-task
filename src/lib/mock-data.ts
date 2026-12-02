@@ -1,6 +1,11 @@
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical'
 export type TaskStatus = 'backlog' | 'todo' | 'in-progress' | 'review' | 'done'
 
+export interface TaskAttachment {
+  url: string
+  publicId: string
+}
+
 export interface Task {
   id: string
   title: string
@@ -12,6 +17,7 @@ export interface Task {
   dueDate: string
   tags: string[]
   progress: number
+  attachment?: TaskAttachment | null
 }
 
 export interface TeamMember {

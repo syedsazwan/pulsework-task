@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import FileUpload from '@/components/FileUpload'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
+import type { TaskAttachment } from '@/lib/mock-data'
 import { taskSchema, type TaskFormData } from '@/schemas/taskSchema'
 
 interface TaskCreationFormProps {
@@ -13,14 +16,20 @@ interface TaskCreationFormProps {
 }
 
 export default function TaskCreationForm({ onSubmit, onCancel }: TaskCreationFormProps) {
+  const [attachment, setAttachment] = useState<TaskAttachment | null>(null)
+
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<TaskFormData>({ resolver: zodResolver(taskSchema) })
 
+  function handleCreate(data: TaskFormData) {
+    onSubmit({ ...data, attachment: attachment ?? null })
+  }
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit(handleCreate)} className="flex flex-col gap-4">
       <div className="flex items-center justify-between mb-1">
         <h2 className="font-semibold text-gray-800">Create New Task</h2>
         <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label="Close form">
@@ -83,6 +92,8 @@ export default function TaskCreationForm({ onSubmit, onCancel }: TaskCreationFor
         error={errors.tags?.message}
         {...register('tags')}
       />
+
+      <FileUpload value={attachment} onChange={setAttachment} />
 
       <div className="flex gap-3 justify-end pt-2 border-t border-gray-100">
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>

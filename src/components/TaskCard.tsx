@@ -1,4 +1,4 @@
-import { Calendar, Tag, User } from 'lucide-react'
+import { Calendar, Paperclip, Tag, User } from 'lucide-react'
 import { Badge, type BadgeProps } from '@/components/ui/Badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import type { Task, TaskPriority, TaskStatus } from '@/lib/mock-data'
@@ -44,6 +44,26 @@ export default function TaskCard({ task }: { task: Task }) {
       </CardHeader>
 
       <CardContent className="flex flex-col gap-3">
+        {/* Attachment thumbnail */}
+        {task.attachment?.url && (
+          <a
+            href={task.attachment.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative block overflow-hidden rounded-lg border border-gray-200"
+          >
+            <img
+              src={task.attachment.url}
+              alt="Task attachment"
+              className="w-full h-28 object-cover transition-transform duration-200 group-hover:scale-105"
+            />
+            <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] text-white backdrop-blur-sm">
+              <Paperclip className="w-2.5 h-2.5" />
+              View
+            </span>
+          </a>
+        )}
+
         {/* Progress bar */}
         {task.progress > 0 && (
           <div>

@@ -40,6 +40,13 @@ export const createTaskSchema = z.object({
     .array(z.string().trim().min(1).max(30))
     .max(10, "A task can have at most 10 tags")
     .optional(),
+  attachment: z
+    .object({
+      url:      z.string().url("Attachment URL must be a valid HTTPS URL"),
+      publicId: z.string().min(1),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const updateTaskSchema = createTaskSchema

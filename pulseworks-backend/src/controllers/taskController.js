@@ -14,6 +14,7 @@ const ALLOWED_TASK_FIELDS = [
   "createdBy",
   "dueDate",
   "tags",
+  "attachment",
 ];
 
 async function verifyUserReferences(UserModel, payload) {

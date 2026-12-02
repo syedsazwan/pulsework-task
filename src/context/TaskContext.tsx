@@ -37,6 +37,7 @@ function normalizeTask(raw: Partial<Task> & { _id?: string }): Task {
     dueDate: raw.dueDate ?? '',
     tags: Array.isArray(raw.tags) ? raw.tags : [],
     progress: typeof raw.progress === 'number' ? raw.progress : 0,
+    attachment: raw.attachment?.url ? raw.attachment : null,
   }
 }
 
@@ -81,6 +82,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       dueDate: data.dueDate,
       tags,
       progress: 0,
+      attachment: data.attachment ?? null,
     }
     setTasks((prev) => [optimistic, ...prev])
 
@@ -100,6 +102,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         assignee: data.assignee,
         dueDate: data.dueDate,
         tags,
+        attachment: data.attachment ?? null,
       }),
     })
       .then(async (res) => (res.ok ? res.json() : null))

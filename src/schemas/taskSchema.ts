@@ -20,6 +20,13 @@ export const taskSchema = z.object({
     .string()
     .refine((d) => !isNaN(Date.parse(d)), { message: 'Enter a valid due date' }),
   tags: z.string().optional(),
+  attachment: z
+    .object({
+      url: z.string().url(),
+      publicId: z.string().min(1),
+    })
+    .nullable()
+    .optional(),
 })
 
 export type TaskFormData = z.infer<typeof taskSchema>

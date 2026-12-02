@@ -7,19 +7,19 @@ import { sanitizeValue } from "../utils/sanitize.js";
 /**
  * Helmet.js security headers middleware.
  */
-export function createHelmetMiddleware() {
+export function createHelmetMiddleware({ extraImgSrc = [] } = {}) {
   return helmet({
     contentSecurityPolicy: {
       directives: {
-        defaultSrc: ["'self'"],
-        baseUri: ["'self'"],
-        fontSrc: ["'self'", "https:", "data:"],
-        formAction: ["'self'"],
+        defaultSrc:     ["'self'"],
+        baseUri:        ["'self'"],
+        fontSrc:        ["'self'", "https:", "data:"],
+        formAction:     ["'self'"],
         frameAncestors: ["'none'"],
-        imgSrc: ["'self'", "data:"],
-        objectSrc: ["'none'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "https:", "'unsafe-inline'"],
+        imgSrc:         ["'self'", "data:", ...extraImgSrc],
+        objectSrc:      ["'none'"],
+        scriptSrc:      ["'self'"],
+        styleSrc:       ["'self'", "https:", "'unsafe-inline'"],
       },
     },
     crossOriginEmbedderPolicy: false,
