@@ -1,26 +1,30 @@
 import { Router } from "express";
 import { createTaskController } from "../controllers/taskController.js";
+import { createAuthMiddleware } from "../middleware/auth.js";
 import { requireRole } from "../middleware/rbac.js";
 import { validateBody, validateObjectId, validateQuery } from "../middleware/validate.js";
 import { createTaskSchema, taskQuerySchema, updateTaskSchema } from "../schemas/taskSchemas.js";
 
-export function createTaskRouter({ TaskModel, UserModel } = {}) {
+export function createTaskRouter({ TaskModel, UserModel, jwtSecret } = {}) {
   const router = Router();
+  const authenticate = createAuthMiddleware(UserModel, jwtSecret);
   const controller = createTaskController(TaskModel, UserModel);
 
-  router.get("/", validateQuery(taskQuerySchema), controller.listTasks);
-  router.get("/:id", validateObjectId("id"), controller.getTaskById);
+  router.use(authenticate);
+
+  router.get("/", requireRole(["admin", "member"]), validateQuery(taskQuerySchema), controller.listTasks);
+  router.get("/:id", requireRole(["admin", "member"]), validateObjectId("id"), controller.getTaskById);
 
   router.post(
     "/",
-    requireRole(["admin", "editor"]),
+    requireRole(["admin", "member"]),
     validateBody(createTaskSchema),
     controller.createTask
   );
 
   router.put(
     "/:id",
-    requireRole(["admin", "editor"]),
+    requireRole(["admin", "member"]),
     validateObjectId("id"),
     validateBody(createTaskSchema),
     controller.updateTask
@@ -28,15 +32,16 @@ export function createTaskRouter({ TaskModel, UserModel } = {}) {
 
   router.patch(
     "/:id",
-    requireRole(["admin", "editor"]),
+    requireRole(["admin", "member"]),
     validateObjectId("id"),
     validateBody(updateTaskSchema),
     controller.updateTask
   );
 
+  // Admin-only destructive task operations
   router.delete(
     "/:id",
-    requireRole(["admin", "editor"]),
+    requireRole(["admin"]),
     validateObjectId("id"),
     controller.deleteTask
   );

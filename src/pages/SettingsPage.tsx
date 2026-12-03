@@ -21,6 +21,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
+import { useAuth } from '@/context/AuthContext'
 import { useSettings, type NotificationSettings } from '@/context/SettingsContext'
 import { useTasks } from '@/context/TaskContext'
 import { cn } from '@/lib/utils'
@@ -70,6 +71,7 @@ export default function SettingsPage() {
     resetWorkspace,
   } = useSettings()
 
+  const { isAdmin, updateProfile } = useAuth()
   const { tasks, clearAllTasks } = useTasks()
 
   const [apiKeyVisible, setApiKeyVisible]       = useState(false)
@@ -92,8 +94,13 @@ export default function SettingsPage() {
     },
   })
 
-  function handleProfileSave(data: ProfileFormData) {
+  async function handleProfileSave(data: ProfileFormData) {
     setProfile(data)
+    try {
+      await updateProfile({ name: data.name })
+    } catch {
+      // Keep local profile update if backend is offline
+    }
     setProfileSaved(true)
     setTimeout(() => setProfileSaved(false), 2500)
   }
@@ -161,7 +168,9 @@ export default function SettingsPage() {
                 {...profileForm.register('email')}
               />
               <Input
-                label="Role"
+                label="RBAC Role"
+                readOnly
+                className="bg-gray-50 capitalize"
                 error={profileForm.formState.errors.role?.message}
                 {...profileForm.register('role')}
               />
@@ -358,15 +367,25 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-gray-800">Clear All Tasks</p>
-              <p className="text-xs text-gray-500">Deletes all {tasks.length} tasks from workspace and backend.</p>
+              <p className="text-xs text-gray-500">
+                Deletes all {tasks.length} tasks from workspace and backend.
+                {!isAdmin && ' (Admin role required)'}
+              </p>
             </div>
             {!showClearConfirm ? (
-              <Button type="button" variant="outline" size="sm" onClick={() => setShowClearConfirm(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!isAdmin || tasks.length === 0}
+                onClick={() => setShowClearConfirm(true)}
+                title={isAdmin ? 'Delete all workspace tasks' : 'Admin role required'}
+              >
                 <Trash2 className="w-3.5 h-3.5" /> Clear Tasks
               </Button>
             ) : (
               <div className="flex items-center gap-2">
-                <Button type="button" variant="danger" size="sm" onClick={() => { clearAllTasks(); setShowClearConfirm(false) }}>
+                <Button type="button" variant="danger" size="sm" onClick={() => { void clearAllTasks().catch(() => {}); setShowClearConfirm(false) }}>
                   Confirm Clear
                 </Button>
                 <Button type="button" variant="outline" size="sm" onClick={() => setShowClearConfirm(false)}>

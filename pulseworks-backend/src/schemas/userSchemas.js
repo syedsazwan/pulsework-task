@@ -27,7 +27,7 @@ export const createUserSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .max(128, "Password cannot exceed 128 characters")
     .optional(),
-  role: z.enum(USER_ROLES).default("editor"),
+  role: z.enum(USER_ROLES).default("member"),
   title: z.string().trim().min(2).max(60).default("Member"),
   workspaceName: z.string().trim().min(2).max(50).default("PulseWorks AI"),
   theme: z.enum(USER_THEMES).default("light"),

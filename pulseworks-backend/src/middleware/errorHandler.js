@@ -58,6 +58,14 @@ export function globalErrorHandler(err, _req, res, _next) {
     const duplicateFields = Object.keys(err.keyPattern || err.keyValue || {});
     const fieldLabel = duplicateFields.length ? duplicateFields.join(", ") : "field";
     message = `A record with that ${fieldLabel} already exists`;
+  } else if (err?.name === "TokenExpiredError") {
+    statusCode = 401;
+    code = "TOKEN_EXPIRED";
+    message = "Session has expired. Please sign in again.";
+  } else if (err?.name === "JsonWebTokenError" || err?.name === "NotBeforeError") {
+    statusCode = 401;
+    code = "INVALID_TOKEN";
+    message = "Invalid authentication token";
   } else if (err?.type === "entity.parse.failed" || (err instanceof SyntaxError && err.status === 400)) {
     statusCode = 400;
     code = "INVALID_JSON";

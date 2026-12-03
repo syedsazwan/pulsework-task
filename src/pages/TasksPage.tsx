@@ -1,9 +1,11 @@
-import { Filter, Plus, Search } from 'lucide-react'
+import { AlertCircle, Filter, Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import TaskCard from '@/components/TaskCard'
 import TaskCreationForm from '@/components/TaskCreationForm'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent } from '@/components/ui/Card'
+import { useAuth } from '@/context/AuthContext'
+import { useTasks } from '@/context/TaskContext'
 import type { Task, TaskPriority, TaskStatus } from '@/lib/mock-data'
 import type { TaskFormData } from '@/schemas/taskSchema'
 
@@ -19,17 +21,31 @@ const PRIORITIES: ('all' | TaskPriority)[] = ['all', 'critical', 'high', 'medium
 
 interface TasksPageProps {
   tasks: Task[]
-  onAdd: (data: TaskFormData) => void
+  onAdd: (data: TaskFormData) => Promise<void> | void
 }
 
 export default function TasksPage({ tasks, onAdd }: TasksPageProps) {
+  const { isAdmin } = useAuth()
+  const { deleteTask, taskError, clearTaskError, setTaskError } = useTasks()
   const [showForm, setShowForm]     = useState(false)
   const [search, setSearch]         = useState('')
   const [filterPriority, setFilter] = useState<'all' | TaskPriority>('all')
 
-  function handleCreate(data: TaskFormData) {
-    onAdd(data)
-    setShowForm(false)
+  async function handleCreate(data: TaskFormData) {
+    try {
+      await onAdd(data)
+      setShowForm(false)
+    } catch (err: unknown) {
+      setTaskError(err instanceof Error ? err.message : 'Failed to create task')
+    }
+  }
+
+  async function handleDelete(id: string) {
+    try {
+      await deleteTask(id)
+    } catch (err: unknown) {
+      setTaskError(err instanceof Error ? err.message : 'Failed to delete task')
+    }
   }
 
   const filtered = tasks.filter((t) => {
@@ -60,6 +76,19 @@ export default function TasksPage({ tasks, onAdd }: TasksPageProps) {
             <TaskCreationForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />
           </CardContent>
         </Card>
+      )}
+
+      {/* Error banner */}
+      {taskError && (
+        <div className="flex items-center justify-between gap-3 bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-2.5 text-sm">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{taskError}</span>
+          </div>
+          <button type="button" onClick={clearTaskError} className="text-red-500 hover:text-red-700 cursor-pointer" aria-label="Dismiss error">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       )}
 
       {/* Filters */}
@@ -108,7 +137,14 @@ export default function TasksPage({ tasks, onAdd }: TasksPageProps) {
                     No tasks
                   </div>
                 ) : (
-                  col.map((task) => <TaskCard key={task.id} task={task} />)
+                  col.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      canDelete={isAdmin}
+                      onDelete={(id) => void handleDelete(id)}
+                    />
+                  ))
                 )}
               </div>
             </div>

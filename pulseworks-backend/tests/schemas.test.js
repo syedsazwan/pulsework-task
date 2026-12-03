@@ -3,6 +3,7 @@ import test from "node:test";
 import mongoose from "mongoose";
 import Task, { isValidDueDate } from "../src/models/Task.js";
 import User from "../src/models/User.js";
+import { signAuthToken, verifyAuthToken } from "../src/utils/jwt.js";
 import { escapeRegex, sanitizeValue } from "../src/utils/sanitize.js";
 
 test("Task Mongoose schema validates valid tasks and transforms JSON output", () => {
@@ -48,14 +49,15 @@ test("Task Mongoose schema rejects invalid priority, status, and impossible cale
   assert.ok(err.errors.dueDate);
 });
 
-test("User Mongoose schema hashes passwords securely and strips passwordHash from JSON", () => {
+test("User Mongoose schema defaults to member role, hashes passwords, and strips passwordHash", () => {
   const user = new User({
     name: "John Doe",
     email: "ADMIN@PulseWorks.AI",
-    role: "admin",
     title: "Administrator",
   });
 
+  assert.equal(user.role, "member");
+  user.role = "admin";
   user.setPassword("SuperSecret123!");
   assert.equal(user.validateSync(), undefined);
   assert.equal(user.email, "admin@pulseworks.ai");
@@ -73,7 +75,7 @@ test("User Mongoose schema rejects invalid email and unknown role", () => {
   const badUser = new User({
     name: "X",
     email: "not-an-email",
-    role: "superadmin",
+    role: "editor",
   });
 
   const err = badUser.validateSync();
@@ -81,6 +83,14 @@ test("User Mongoose schema rejects invalid email and unknown role", () => {
   assert.ok(err.errors.name);
   assert.ok(err.errors.email);
   assert.ok(err.errors.role);
+});
+
+test("JWT helpers sign and verify subject and role claims", () => {
+  const secret = "unit-test-secret";
+  const token = signAuthToken({ id: "65f1a2b3c4d5e6f708091011", role: "admin" }, secret);
+  const decoded = verifyAuthToken(token, secret);
+  assert.equal(decoded.sub, "65f1a2b3c4d5e6f708091011");
+  assert.equal(decoded.role, "admin");
 });
 
 test("sanitizeValue removes NoSQL operators, prototype keys, script blocks, and HTML tags", () => {

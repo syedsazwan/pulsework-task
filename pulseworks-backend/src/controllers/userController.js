@@ -101,6 +101,11 @@ export function createUserController(UserModel = User) {
     }),
 
     deleteUser: asyncHandler(async (req, res) => {
+      const currentUserId = req.user?.id ?? req.user?._id?.toString();
+      if (currentUserId && req.params.id === currentUserId) {
+        throw new AppError("Administrators cannot delete their own active account", 400, "SELF_DELETE_FORBIDDEN");
+      }
+
       const deleted = await UserModel.findByIdAndDelete(req.params.id);
 
       if (!deleted) {

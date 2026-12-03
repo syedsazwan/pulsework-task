@@ -96,6 +96,10 @@ export function createTaskController(TaskModel = Task, UserModel = User) {
 
     createTask: asyncHandler(async (req, res) => {
       const payload = pickAllowedFields(req.body, ALLOWED_TASK_FIELDS);
+      const currentUserId = req.user?.id ?? req.user?._id?.toString();
+      if (!payload.createdBy && currentUserId) {
+        payload.createdBy = currentUserId;
+      }
       await verifyUserReferences(UserModel, payload);
 
       const task = await TaskModel.create(payload);

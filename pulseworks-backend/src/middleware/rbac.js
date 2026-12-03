@@ -1,28 +1,25 @@
-import { env } from "../config/env.js";
 import { USER_ROLES } from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
 
 /**
- * Role-based access control middleware.
- * Checks `req.user?.role` or `x-user-role` header when present (or always when ENFORCE_RBAC=true).
+ * Admin vs. Member Role-Based Access Control middleware.
+ * Must run after `authenticate` so `req.user` comes solely from the verified HttpOnly JWT.
  */
-export function requireRole(allowedRoles = ["admin", "editor"]) {
+export function requireRole(allowedRoles = ["admin"]) {
+  const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
+
   return (req, _res, next) => {
-    const headerRole = req.headers["x-user-role"];
-    const role = req.user?.role ?? (typeof headerRole === "string" ? headerRole.trim().toLowerCase() : undefined);
+    const role = req.user?.role;
 
     if (!role) {
-      if (env.enforceRbac) {
-        return next(new AppError("User role header or authenticated user is required", 401, "UNAUTHORIZED"));
-      }
-      return next();
+      return next(new AppError("Authentication required", 401, "UNAUTHORIZED"));
     }
 
     if (!USER_ROLES.includes(role)) {
       return next(new AppError(`Unknown role '${role}'`, 403, "FORBIDDEN"));
     }
 
-    if (!allowedRoles.includes(role)) {
+    if (!roles.includes(role)) {
       return next(
         new AppError(`Role '${role}' does not have permission to perform this action`, 403, "FORBIDDEN")
       );

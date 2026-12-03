@@ -51,6 +51,7 @@ export default function FileUpload({ value, onChange, error }: FileUploadProps) 
       form.append('attachment', file)
 
       const { data } = await axios.post<{ url: string; publicId: string }>(UPLOAD_URL, form, {
+        withCredentials: true,
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (e) => {
           if (e.total) setProgress(Math.round((e.loaded / e.total) * 100))

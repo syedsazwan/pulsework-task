@@ -1,3 +1,4 @@
+import cookieParser from "cookie-parser";
 import express from "express";
 import mongoose from "mongoose";
 import { env } from "./config/env.js";
@@ -7,14 +8,16 @@ import {
   createHelmetMiddleware,
   sanitizeRequest,
 } from "./middleware/security.js";
+import { createAuthRouter } from "./routes/authRoutes.js";
 import { createTaskRouter } from "./routes/taskRoutes.js";
+import { createUploadRouter } from "./routes/uploadRoutes.js";
 import { createUserRouter } from "./routes/userRoutes.js";
-import uploadRouter from "./routes/uploadRoutes.js";
 
 const DB_STATES = ["disconnected", "connected", "connecting", "disconnecting"];
 
 export function createApp({
   corsOrigins = env.corsOrigins,
+  jwtSecret = env.jwtSecret,
   TaskModel,
   UserModel,
 } = {}) {
@@ -23,15 +26,18 @@ export function createApp({
   app.disable("x-powered-by");
 
   // 1. Security headers via Helmet.js
-  app.use(createHelmetMiddleware({
-    extraImgSrc: ["https://res.cloudinary.com"],
-  }));
+  app.use(
+    createHelmetMiddleware({
+      extraImgSrc: ["https://res.cloudinary.com"],
+    })
+  );
 
-  // 2. Strict CORS restriction
+  // 2. Strict CORS restriction (credentials enabled for HttpOnly JWT cookies)
   app.use(createCorsMiddleware(corsOrigins));
 
-  // 3. Bounded JSON body parser
+  // 3. Bounded JSON body parser & HttpOnly cookie parser
   app.use(express.json({ limit: "16kb" }));
+  app.use(cookieParser());
 
   // 4. Deep input sanitization (NoSQL operator stripping + XSS tag removal)
   app.use(sanitizeRequest);
@@ -49,10 +55,11 @@ export function createApp({
     });
   });
 
-  // 6. Sanitized CRUD API routes
-  app.use("/api/tasks", createTaskRouter({ TaskModel, UserModel }));
-  app.use("/api/users", createUserRouter({ UserModel }));
-  app.use("/api/upload", uploadRouter);
+  // 6. Auth & Protected Sanitized CRUD API routes
+  app.use("/api/auth",   createAuthRouter({ UserModel, jwtSecret }));
+  app.use("/api/tasks",  createTaskRouter({ TaskModel, UserModel, jwtSecret }));
+  app.use("/api/users",  createUserRouter({ UserModel, jwtSecret }));
+  app.use("/api/upload", createUploadRouter({ UserModel, jwtSecret }));
 
   // 7. 404 & Global error middleware
   app.use(notFoundHandler);

@@ -1,8 +1,7 @@
-
 import mongoose from 'mongoose';
 import { env } from './env.js';
 
-const connectDB = async () => {
+export const connectDB = async () => {
     try {
         const uri = process.env.MONGO_URL || env.mongodbUri;
         await mongoose.connect(uri);
@@ -15,6 +14,10 @@ const connectDB = async () => {
         );
         throw error;
     }
+};
+
+export const disconnectDB = async () => {
+    await mongoose.disconnect();
 };
 
 export default connectDB;

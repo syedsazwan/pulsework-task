@@ -1,15 +1,15 @@
 import { connectDB, disconnectDB } from "./config/db.js";
 import Task from "./models/Task.js";
-import User from "./models/User.js";
+import User, { hashPassword } from "./models/User.js";
 
 const SEED_USERS = [
-  { name: "John Doe", email: "admin@pulseworks.ai", role: "admin", title: "Administrator" },
-  { name: "Alice Chen", email: "alice@pulseworks.ai", role: "editor", title: "DevOps Engineer" },
-  { name: "Bob Martinez", email: "bob@pulseworks.ai", role: "editor", title: "AI Engineer" },
-  { name: "Carol Smith", email: "carol@pulseworks.ai", role: "admin", title: "Security Lead" },
-  { name: "Dave Wilson", email: "dave@pulseworks.ai", role: "editor", title: "Backend Engineer" },
-  { name: "Eve Johnson", email: "eve@pulseworks.ai", role: "editor", title: "Frontend Engineer" },
-  { name: "Frank Lee", email: "frank@pulseworks.ai", role: "viewer", title: "Product Analyst" },
+  { name: "John Doe", email: "admin@pulseworks.ai", role: "admin", title: "Administrator", passwordHash: hashPassword("Admin@1234") },
+  { name: "Alice Chen", email: "alice@pulseworks.ai", role: "member", title: "DevOps Engineer", passwordHash: hashPassword("Member@1234") },
+  { name: "Bob Martinez", email: "bob@pulseworks.ai", role: "member", title: "AI Engineer", passwordHash: hashPassword("Member@1234") },
+  { name: "Carol Smith", email: "carol@pulseworks.ai", role: "admin", title: "Security Lead", passwordHash: hashPassword("Admin@1234") },
+  { name: "Dave Wilson", email: "dave@pulseworks.ai", role: "member", title: "Backend Engineer", passwordHash: hashPassword("Member@1234") },
+  { name: "Eve Johnson", email: "eve@pulseworks.ai", role: "member", title: "Frontend Engineer", passwordHash: hashPassword("Member@1234") },
+  { name: "Frank Lee", email: "frank@pulseworks.ai", role: "member", title: "Product Analyst", passwordHash: hashPassword("Member@1234") },
 ];
 
 const SEED_TASKS = [

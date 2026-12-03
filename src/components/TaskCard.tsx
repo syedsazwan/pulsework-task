@@ -1,4 +1,4 @@
-import { Calendar, Paperclip, Tag, User } from 'lucide-react'
+import { Calendar, Paperclip, Tag, Trash2, User } from 'lucide-react'
 import { Badge, type BadgeProps } from '@/components/ui/Badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import type { Task, TaskPriority, TaskStatus } from '@/lib/mock-data'
@@ -28,7 +28,13 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
   done: 'Done',
 }
 
-export default function TaskCard({ task }: { task: Task }) {
+interface TaskCardProps {
+  task: Task
+  canDelete?: boolean
+  onDelete?: (id: string) => void
+}
+
+export default function TaskCard({ task, canDelete = false, onDelete }: TaskCardProps) {
   const isOverdue = task.status !== 'done' && new Date(task.dueDate) < new Date()
 
   return (
@@ -36,9 +42,22 @@ export default function TaskCard({ task }: { task: Task }) {
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="line-clamp-2 leading-snug">{task.title}</CardTitle>
-          <Badge variant={PRIORITY_VARIANT[task.priority]} className="shrink-0 capitalize">
-            {task.priority}
-          </Badge>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Badge variant={PRIORITY_VARIANT[task.priority]} className="capitalize">
+              {task.priority}
+            </Badge>
+            {canDelete && onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(task.id)}
+                aria-label={`Delete ${task.title}`}
+                title="Delete task (Admin)"
+                className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
         <p className="text-xs text-gray-500 line-clamp-2 mt-1">{task.description}</p>
       </CardHeader>

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useAuth } from '@/context/AuthContext'
 
 export interface UserProfile {
   name: string
@@ -32,7 +33,7 @@ interface SettingsContextValue {
 }
 
 const DEFAULTS = {
-  profile: { name: 'John Doe', email: 'admin@pulseworks.ai', role: 'Administrator' },
+  profile: { name: 'John Doe', email: 'admin@pulseworks.ai', role: 'member' },
   theme: 'light' as ThemeMode,
   notifications: {
     emailAlerts: true,
@@ -48,12 +49,27 @@ const DEFAULTS = {
 const SettingsContext = createContext<SettingsContextValue | null>(null)
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
   const [profile, setProfile]             = useState<UserProfile>(DEFAULTS.profile)
   const [theme, setTheme]                 = useState<ThemeMode>(DEFAULTS.theme)
   const [notifications, setNotifications] = useState<NotificationSettings>(DEFAULTS.notifications)
   const [apiKey, setApiKey]               = useState<string>(DEFAULTS.apiKey)
   const [workspaceName, setWorkspaceName] = useState<string>(DEFAULTS.workspaceName)
   const [apiEndpoint, setApiEndpoint]     = useState<string>(DEFAULTS.apiEndpoint)
+
+  useEffect(() => {
+    if (!user) return
+    setProfile({
+      name: user.name || DEFAULTS.profile.name,
+      email: user.email || DEFAULTS.profile.email,
+      role: user.role || DEFAULTS.profile.role,
+    })
+    if (user.workspaceName) setWorkspaceName(user.workspaceName)
+    if (user.theme === 'light' || user.theme === 'dark') setTheme(user.theme)
+    if (user.notifications) {
+      setNotifications({ ...DEFAULTS.notifications, ...user.notifications })
+    }
+  }, [user])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -73,7 +89,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setWorkspaceName(DEFAULTS.workspaceName)
     setApiEndpoint(DEFAULTS.apiEndpoint)
     setNotifications(DEFAULTS.notifications)
-    setProfile(DEFAULTS.profile)
+    setProfile(
+      user
+        ? { name: user.name, email: user.email, role: user.role }
+        : DEFAULTS.profile,
+    )
   }
 
   return (

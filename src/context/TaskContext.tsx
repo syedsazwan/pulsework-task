@@ -1,14 +1,18 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { apiRequest } from '@/lib/apiClient'
 import { MOCK_TASKS, type Task } from '@/lib/mock-data'
 import type { TaskFormData } from '@/schemas/taskSchema'
 
 interface TaskContextValue {
   tasks: Task[]
-  addTask: (data: TaskFormData) => void
-  clearAllTasks: () => void
+  taskError: string
+  clearTaskError: () => void
+  setTaskError: (msg: string) => void
+  addTask: (data: TaskFormData) => Promise<void>
+  deleteTask: (id: string) => Promise<void>
+  clearAllTasks: () => Promise<void>
 }
-
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
 const TaskContext = createContext<TaskContextValue | null>(null)
 
@@ -42,19 +46,23 @@ function normalizeTask(raw: Partial<Task> & { _id?: string }): Task {
 }
 
 export function TaskProvider({ children }: { children: ReactNode }) {
-  const [tasks, setTasks] = useState<Task[]>(MOCK_TASKS)
+  const { isAuthenticated } = useAuth()
+  const [tasks, setTasks]         = useState<Task[]>(MOCK_TASKS)
+  const [taskError, setTaskError] = useState('')
 
   useEffect(() => {
-    if (!API_BASE) return undefined
+    if (!isAuthenticated) {
+      setTasks(MOCK_TASKS)
+      setTaskError('')
+      return undefined
+    }
 
     const controller = new AbortController()
-    fetch(`${API_BASE}/tasks`, {
+    apiRequest<{ success?: boolean; data?: Array<Partial<Task> & { _id?: string }> }>('/tasks', {
       signal: controller.signal,
-      headers: { Accept: 'application/json' },
     })
-      .then(async (res) => (res.ok ? res.json() : null))
       .then((payload) => {
-        if (payload?.success && Array.isArray(payload.data) && payload.data.length > 0) {
+        if (payload?.success && Array.isArray(payload.data)) {
           setTasks(payload.data.map(normalizeTask))
         }
       })
@@ -63,38 +71,35 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       })
 
     return () => controller.abort()
-  }, [])
+  }, [isAuthenticated])
 
-  function addTask(data: TaskFormData) {
-    const tempId = crypto.randomUUID()
+  async function addTask(data: TaskFormData) {
+    setTaskError('')
     const tags = data.tags
       ? data.tags.split(',').map((t) => t.trim()).filter(Boolean)
       : []
 
-    const optimistic: Task = {
-      id: tempId,
-      title: data.title,
-      description: data.description,
-      priority: data.priority,
-      status: data.status,
-      assignee: data.assignee,
-      avatarInitials: getInitials(data.assignee),
-      dueDate: data.dueDate,
-      tags,
-      progress: 0,
-      attachment: data.attachment ?? null,
+    if (!isAuthenticated) {
+      const localTask: Task = {
+        id: crypto.randomUUID(),
+        title: data.title,
+        description: data.description,
+        priority: data.priority,
+        status: data.status,
+        assignee: data.assignee,
+        avatarInitials: getInitials(data.assignee),
+        dueDate: data.dueDate,
+        tags,
+        progress: 0,
+        attachment: data.attachment ?? null,
+      }
+      setTasks((prev) => [localTask, ...prev])
+      return
     }
-    setTasks((prev) => [optimistic, ...prev])
 
-    if (!API_BASE) return
-
-    fetch(`${API_BASE}/tasks`, {
+    const payload = await apiRequest<{ success?: boolean; data?: Partial<Task> & { _id?: string } }>('/tasks', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
+      body: {
         title: data.title,
         description: data.description,
         priority: data.priority,
@@ -103,32 +108,44 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         dueDate: data.dueDate,
         tags,
         attachment: data.attachment ?? null,
-      }),
+      },
     })
-      .then(async (res) => (res.ok ? res.json() : null))
-      .then((payload) => {
-        if (payload?.success && payload.data) {
-          const saved = normalizeTask(payload.data)
-          setTasks((prev) => prev.map((item) => (item.id === tempId ? saved : item)))
-        }
-      })
-      .catch(() => {
-        // Retain optimistic local task if backend is unreachable
-      })
+
+    if (payload?.success && payload.data) {
+      setTasks((prev) => [normalizeTask(payload.data!), ...prev])
+    }
   }
 
-  function clearAllTasks() {
-    setTasks([])
-    if (!API_BASE) return
+  async function deleteTask(id: string) {
+    setTaskError('')
+    if (!isAuthenticated) {
+      setTasks((prev) => prev.filter((t) => t.id !== id))
+      return
+    }
+    await apiRequest(`/tasks/${id}`, { method: 'DELETE' })
+    setTasks((prev) => prev.filter((t) => t.id !== id))
+  }
 
-    fetch(`${API_BASE}/tasks`, {
-      method: 'DELETE',
-      headers: { Accept: 'application/json' },
-    }).catch(() => {})
+  async function clearAllTasks() {
+    setTaskError('')
+    if (isAuthenticated) {
+      await apiRequest('/tasks', { method: 'DELETE' })
+    }
+    setTasks([])
   }
 
   return (
-    <TaskContext.Provider value={{ tasks, addTask, clearAllTasks }}>
+    <TaskContext.Provider
+      value={{
+        tasks,
+        taskError,
+        clearTaskError: () => setTaskError(''),
+        setTaskError,
+        addTask,
+        deleteTask,
+        clearAllTasks,
+      }}
+    >
       {children}
     </TaskContext.Provider>
   )

@@ -1,12 +1,13 @@
-import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings, type LucideIcon } from 'lucide-react'
+import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings, Shield, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
 import { useSettings } from '@/context/SettingsContext'
 import { useTasks } from '@/context/TaskContext'
 import { cn } from '@/lib/utils'
 
-export type PageId = 'dashboard' | 'tasks' | 'analytics' | 'settings'
+export type PageId = 'dashboard' | 'tasks' | 'analytics' | 'team' | 'settings'
 
-const NAV_ITEMS: { label: string; icon: LucideIcon; page: PageId }[] = [
+const BASE_NAV_ITEMS: { label: string; icon: LucideIcon; page: PageId }[] = [
   { label: 'Dashboard', icon: LayoutDashboard, page: 'dashboard' },
   { label: 'Tasks',     icon: CheckSquare,     page: 'tasks'     },
   { label: 'Analytics', icon: BarChart2,       page: 'analytics' },
@@ -20,8 +21,17 @@ interface SidebarProps {
 
 export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
+  const { isAdmin } = useAuth()
   const { workspaceName } = useSettings()
   const { tasks } = useTasks()
+
+  const navItems: { label: string; icon: LucideIcon; page: PageId }[] = isAdmin
+    ? [
+        ...BASE_NAV_ITEMS.slice(0, 3),
+        { label: 'Team', icon: Shield, page: 'team' },
+        BASE_NAV_ITEMS[3],
+      ]
+    : BASE_NAV_ITEMS
 
   const doneCount = tasks.filter((t) => t.status === 'done').length
   const progressPct = tasks.length === 0 ? 0 : Math.round((doneCount / tasks.length) * 100)
@@ -46,7 +56,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
       </button>
 
       <nav className="flex flex-col gap-1 px-2">
-        {NAV_ITEMS.map(({ label, icon: Icon, page }) => (
+        {navItems.map(({ label, icon: Icon, page }) => (
           <button
             key={page}
             type="button"
@@ -94,7 +104,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
           </div>
           <div className="px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-100">
             <p className="text-xs font-medium text-indigo-700 truncate">{workspaceName}</p>
-            <p className="text-xs text-indigo-500 mt-0.5">5 members · Active</p>
+            <p className="text-xs text-indigo-500 mt-0.5">{isAdmin ? 'Admin Console' : 'Member Workspace'}</p>
           </div>
         </div>
       )}

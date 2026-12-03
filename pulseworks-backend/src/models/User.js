@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 
-export const USER_ROLES = ["admin", "editor", "viewer"];
+export const USER_ROLES = ["admin", "member"];
 export const USER_THEMES = ["light", "dark"];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -53,9 +53,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: {
         values: USER_ROLES,
-        message: "Role must be admin, editor, or viewer",
+        message: "Role must be admin or member",
       },
-      default: "editor",
+      default: "member",
     },
     title: {
       type: String,
@@ -85,6 +85,10 @@ const userSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
     },
   },
   {
