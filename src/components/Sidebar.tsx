@@ -1,17 +1,18 @@
-import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings, Shield, type LucideIcon } from 'lucide-react'
+import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings, Shield, Sparkles, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useSettings } from '@/context/SettingsContext'
 import { useTasks } from '@/context/TaskContext'
 import { cn } from '@/lib/utils'
 
-export type PageId = 'dashboard' | 'tasks' | 'analytics' | 'team' | 'settings'
+export type PageId = 'dashboard' | 'tasks' | 'analytics' | 'ai-chat' | 'team' | 'settings'
 
 const BASE_NAV_ITEMS: { label: string; icon: LucideIcon; page: PageId }[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, page: 'dashboard' },
-  { label: 'Tasks',     icon: CheckSquare,     page: 'tasks'     },
-  { label: 'Analytics', icon: BarChart2,       page: 'analytics' },
-  { label: 'Settings',  icon: Settings,        page: 'settings'  },
+  { label: 'Dashboard',    icon: LayoutDashboard, page: 'dashboard' },
+  { label: 'Tasks',        icon: CheckSquare,     page: 'tasks'     },
+  { label: 'Analytics',    icon: BarChart2,       page: 'analytics' },
+  { label: 'AI Assistant', icon: Sparkles,        page: 'ai-chat'   },
+  { label: 'Settings',     icon: Settings,        page: 'settings'  },
 ]
 
 interface SidebarProps {
@@ -27,9 +28,9 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
 
   const navItems: { label: string; icon: LucideIcon; page: PageId }[] = isAdmin
     ? [
-        ...BASE_NAV_ITEMS.slice(0, 3),
+        ...BASE_NAV_ITEMS.slice(0, 4),
         { label: 'Team', icon: Shield, page: 'team' },
-        BASE_NAV_ITEMS[3],
+        BASE_NAV_ITEMS[4],
       ]
     : BASE_NAV_ITEMS
 

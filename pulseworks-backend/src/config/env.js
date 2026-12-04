@@ -31,4 +31,9 @@ export const env = {
     apiKey:    process.env.CLOUDINARY_API_KEY    || "",
     apiSecret: process.env.CLOUDINARY_API_SECRET || "",
   },
+  openaiApiKey: process.env.OPENAI_API_KEY || "",
+  aiRateLimit: {
+    windowMs: Number(process.env.AI_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
+    max:      Number(process.env.AI_RATE_LIMIT_MAX       || 20),
+  },
 };

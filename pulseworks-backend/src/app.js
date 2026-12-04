@@ -8,6 +8,7 @@ import {
   createHelmetMiddleware,
   sanitizeRequest,
 } from "./middleware/security.js";
+import { createAiRouter } from "./routes/aiRoutes.js";
 import { createAuthRouter } from "./routes/authRoutes.js";
 import { createTaskRouter } from "./routes/taskRoutes.js";
 import { createUploadRouter } from "./routes/uploadRoutes.js";
@@ -60,6 +61,7 @@ export function createApp({
   app.use("/api/tasks",  createTaskRouter({ TaskModel, UserModel, jwtSecret }));
   app.use("/api/users",  createUserRouter({ UserModel, jwtSecret }));
   app.use("/api/upload", createUploadRouter({ UserModel, jwtSecret }));
+  app.use("/api/ai",     createAiRouter({ UserModel, jwtSecret }));
 
   // 7. 404 & Global error middleware
   app.use(notFoundHandler);

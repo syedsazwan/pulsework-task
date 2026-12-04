@@ -1,4 +1,5 @@
 import { Calendar, Paperclip, Tag, Trash2, User } from 'lucide-react'
+import AISummarizer from '@/components/AISummarizer'
 import { Badge, type BadgeProps } from '@/components/ui/Badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import type { Task, TaskPriority, TaskStatus } from '@/lib/mock-data'
@@ -123,6 +124,9 @@ export default function TaskCard({ task, canDelete = false, onDelete }: TaskCard
             </span>
           </div>
         </div>
+
+        {/* AI summarizer */}
+        <AISummarizer task={task} />
       </CardContent>
     </Card>
   )

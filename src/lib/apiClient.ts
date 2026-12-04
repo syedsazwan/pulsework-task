@@ -72,3 +72,34 @@ export async function apiRequest<T = unknown>(
 
   return payload as T | null
 }
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface SummarizeTaskInput {
+  title: string
+  description: string
+  priority?: string
+  status?: string
+  assignee?: string
+  dueDate?: string
+  tags?: string[]
+}
+
+export async function apiSummarizeTask(taskData: SummarizeTaskInput): Promise<string> {
+  const payload = await apiRequest<{ data?: { summary?: string } }>('/ai/summarize', {
+    method: 'POST',
+    body: taskData,
+  })
+  return payload?.data?.summary ?? ''
+}
+
+export async function apiChat(messages: ChatMessage[]): Promise<ChatMessage> {
+  const payload = await apiRequest<{ data?: { message?: ChatMessage } }>('/ai/chat', {
+    method: 'POST',
+    body: { messages },
+  })
+  return payload?.data?.message ?? { role: 'assistant', content: '' }
+}

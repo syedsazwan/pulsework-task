@@ -6,6 +6,7 @@ import SystemBanner from '@/components/SystemBanner'
 import { AuthProvider, useAuth } from '@/context/AuthContext'
 import { SettingsProvider } from '@/context/SettingsContext'
 import { TaskProvider, useTasks } from '@/context/TaskContext'
+import AIChatPage from '@/pages/AIChatPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import AuthPage from '@/pages/AuthPage'
 import DashboardPage from '@/pages/DashboardPage'
@@ -41,6 +42,7 @@ function AppContent() {
           {page === 'dashboard' && <DashboardPage tasks={tasks} />}
           {page === 'tasks'     && <TasksPage     tasks={tasks} onAdd={addTask} />}
           {page === 'analytics' && <AnalyticsPage tasks={tasks} />}
+          {page === 'ai-chat'   && <AIChatPage />}
           {page === 'team'      && <TeamPage />}
           {page === 'settings'  && <SettingsPage />}
         </main>
