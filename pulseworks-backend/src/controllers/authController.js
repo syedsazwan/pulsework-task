@@ -1,4 +1,6 @@
+import ActivityEvent from "../models/ActivityEvent.js";
 import User, { hashPassword } from "../models/User.js";
+import { recordActivity, toActorSummary } from "../services/activityService.js";
 import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { clearAuthCookie, setAuthCookie, signAuthToken } from "../utils/jwt.js";
@@ -12,7 +14,11 @@ function sanitizeUserOutput(userDoc) {
   return plain;
 }
 
-export function createAuthController(UserModel = User, jwtSecret) {
+export function createAuthController(
+  UserModel = User,
+  jwtSecret,
+  { ActivityModel = ActivityEvent, realtime } = {}
+) {
   return {
     register: asyncHandler(async (req, res) => {
       const { name, email, password, title, workspaceName } = req.body;
@@ -37,9 +43,26 @@ export function createAuthController(UserModel = User, jwtSecret) {
       const token = signAuthToken(user, jwtSecret);
       setAuthCookie(res, token);
 
+      const safeUser = sanitizeUserOutput(user);
+      await recordActivity({
+        ActivityModel,
+        realtime,
+        type: "user.joined",
+        category: "team",
+        title: "New member joined",
+        description: `${safeUser.name} (${safeUser.title || "Member"}) joined the workspace`,
+        actor: toActorSummary(safeUser),
+        target: {
+          kind: "user",
+          id: String(safeUser.id ?? safeUser._id ?? ""),
+          label: safeUser.name,
+        },
+        workspaceName: safeUser.workspaceName || "PulseWorks AI",
+      });
+
       res.status(201).json({
         success: true,
-        data: { user: sanitizeUserOutput(user) },
+        data: { user: safeUser },
       });
     }),
 

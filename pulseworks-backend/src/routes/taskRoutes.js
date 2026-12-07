@@ -5,10 +5,10 @@ import { requireRole } from "../middleware/rbac.js";
 import { validateBody, validateObjectId, validateQuery } from "../middleware/validate.js";
 import { createTaskSchema, taskQuerySchema, updateTaskSchema } from "../schemas/taskSchemas.js";
 
-export function createTaskRouter({ TaskModel, UserModel, jwtSecret } = {}) {
+export function createTaskRouter({ TaskModel, UserModel, ActivityModel, jwtSecret, realtime } = {}) {
   const router = Router();
   const authenticate = createAuthMiddleware(UserModel, jwtSecret);
-  const controller = createTaskController(TaskModel, UserModel);
+  const controller = createTaskController(TaskModel, UserModel, { ActivityModel, realtime });
 
   router.use(authenticate);
 

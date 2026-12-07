@@ -1,4 +1,6 @@
+import ActivityEvent from "../models/ActivityEvent.js";
 import User, { hashPassword } from "../models/User.js";
+import { recordActivity, toActorSummary } from "../services/activityService.js";
 import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { escapeRegex, pickAllowedFields } from "../utils/sanitize.js";
@@ -14,7 +16,10 @@ const ALLOWED_USER_FIELDS = [
   "isActive",
 ];
 
-export function createUserController(UserModel = User) {
+export function createUserController(
+  UserModel = User,
+  { ActivityModel = ActivityEvent, realtime } = {}
+) {
   return {
     listUsers: asyncHandler(async (req, res) => {
       const { role, isActive, search, page, limit } = req.validatedQuery ?? {};
@@ -56,6 +61,18 @@ export function createUserController(UserModel = User) {
         throw new AppError("User not found", 404, "USER_NOT_FOUND");
       }
 
+      await recordActivity({
+        ActivityModel,
+        realtime,
+        type: "user.updated",
+        category: "team",
+        title: "Member access updated",
+        description: `${req.user?.name || "Admin"} updated ${user.name}'s account (${user.role})`,
+        actor: toActorSummary(req.user),
+        target: { kind: "user", id: String(user.id ?? user._id ?? ""), label: user.name },
+        workspaceName: req.user?.workspaceName || "PulseWorks AI",
+      });
+
       res.status(200).json({
         success: true,
         data: user,
@@ -70,6 +87,18 @@ export function createUserController(UserModel = User) {
       }
 
       const user = await UserModel.create(payload);
+
+      await recordActivity({
+        ActivityModel,
+        realtime,
+        type: "user.joined",
+        category: "team",
+        title: "Team account provisioned",
+        description: `${req.user?.name || "Admin"} added ${user.name} (${user.role})`,
+        actor: toActorSummary(req.user),
+        target: { kind: "user", id: String(user.id ?? user._id ?? ""), label: user.name },
+        workspaceName: req.user?.workspaceName || "PulseWorks AI",
+      });
 
       res.status(201).json({
         success: true,
@@ -94,6 +123,18 @@ export function createUserController(UserModel = User) {
         throw new AppError("User not found", 404, "USER_NOT_FOUND");
       }
 
+      await recordActivity({
+        ActivityModel,
+        realtime,
+        type: "user.updated",
+        category: "team",
+        title: "Member access updated",
+        description: `${req.user?.name || "Admin"} updated ${user.name}'s account (${user.role})`,
+        actor: toActorSummary(req.user),
+        target: { kind: "user", id: String(user.id ?? user._id ?? ""), label: user.name },
+        workspaceName: req.user?.workspaceName || "PulseWorks AI",
+      });
+
       res.status(200).json({
         success: true,
         data: user,
@@ -111,6 +152,19 @@ export function createUserController(UserModel = User) {
       if (!deleted) {
         throw new AppError("User not found", 404, "USER_NOT_FOUND");
       }
+
+      await recordActivity({
+        ActivityModel,
+        realtime,
+        type: "user.deleted",
+        category: "team",
+        title: "Member removed",
+        description: `${req.user?.name || "Admin"} removed ${deleted.name || "a team member"}`,
+        actor: toActorSummary(req.user),
+        target: { kind: "user", id: deleted.id ?? deleted._id?.toString(), label: deleted.name || "Member" },
+        workspaceName: req.user?.workspaceName || "PulseWorks AI",
+        notificationSeverity: "warning",
+      });
 
       res.status(200).json({
         success: true,

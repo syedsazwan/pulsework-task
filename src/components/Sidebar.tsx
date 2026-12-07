@@ -1,18 +1,20 @@
-import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings, Shield, Sparkles, type LucideIcon } from 'lucide-react'
+import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Radio, Settings, Shield, Sparkles, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
+import { useRealtime } from '@/context/RealtimeContext'
 import { useSettings } from '@/context/SettingsContext'
 import { useTasks } from '@/context/TaskContext'
 import { cn } from '@/lib/utils'
 
-export type PageId = 'dashboard' | 'tasks' | 'analytics' | 'ai-chat' | 'team' | 'settings'
+export type PageId = 'dashboard' | 'tasks' | 'activity' | 'analytics' | 'ai-chat' | 'team' | 'settings'
 
 const BASE_NAV_ITEMS: { label: string; icon: LucideIcon; page: PageId }[] = [
-  { label: 'Dashboard',    icon: LayoutDashboard, page: 'dashboard' },
-  { label: 'Tasks',        icon: CheckSquare,     page: 'tasks'     },
-  { label: 'Analytics',    icon: BarChart2,       page: 'analytics' },
-  { label: 'AI Assistant', icon: Sparkles,        page: 'ai-chat'   },
-  { label: 'Settings',     icon: Settings,        page: 'settings'  },
+  { label: 'Dashboard',       icon: LayoutDashboard, page: 'dashboard' },
+  { label: 'Tasks',           icon: CheckSquare,     page: 'tasks'     },
+  { label: 'Activity & Chat', icon: Radio,           page: 'activity'  },
+  { label: 'Analytics',       icon: BarChart2,       page: 'analytics' },
+  { label: 'AI Assistant',    icon: Sparkles,        page: 'ai-chat'   },
+  { label: 'Settings',        icon: Settings,        page: 'settings'  },
 ]
 
 interface SidebarProps {
@@ -23,14 +25,15 @@ interface SidebarProps {
 export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
   const { isAdmin } = useAuth()
+  const { unreadCount, connectionStatus, onlineUsers } = useRealtime()
   const { workspaceName } = useSettings()
   const { tasks } = useTasks()
 
   const navItems: { label: string; icon: LucideIcon; page: PageId }[] = isAdmin
     ? [
-        ...BASE_NAV_ITEMS.slice(0, 4),
+        ...BASE_NAV_ITEMS.slice(0, 5),
         { label: 'Team', icon: Shield, page: 'team' },
-        BASE_NAV_ITEMS[4],
+        BASE_NAV_ITEMS[5],
       ]
     : BASE_NAV_ITEMS
 
@@ -73,10 +76,15 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
             <Icon className="w-4 h-4 shrink-0" />
             {!collapsed && (
               <>
-                <span className="flex-1">{label}</span>
+                <span className="flex-1 truncate">{label}</span>
                 {page === 'tasks' && (
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
                     {tasks.length}
+                  </span>
+                )}
+                {page === 'activity' && unreadCount > 0 && (
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                    {unreadCount}
                   </span>
                 )}
               </>
@@ -105,7 +113,15 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
           </div>
           <div className="px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-100">
             <p className="text-xs font-medium text-indigo-700 truncate">{workspaceName}</p>
-            <p className="text-xs text-indigo-500 mt-0.5">{isAdmin ? 'Admin Console' : 'Member Workspace'}</p>
+            <p className="text-xs text-indigo-500 mt-0.5 flex items-center gap-1.5">
+              <span
+                className={cn(
+                  'w-1.5 h-1.5 rounded-full',
+                  connectionStatus === 'connected' ? 'bg-emerald-500' : 'bg-gray-400',
+                )}
+              />
+              {connectionStatus === 'connected' ? `${onlineUsers.length} online` : isAdmin ? 'Admin Console' : 'Member Workspace'}
+            </p>
           </div>
         </div>
       )}

@@ -33,9 +33,18 @@ interface TaskCardProps {
   task: Task
   canDelete?: boolean
   onDelete?: (id: string) => void
+  onStatusChange?: (id: string, nextStatus: TaskStatus) => void
 }
 
-export default function TaskCard({ task, canDelete = false, onDelete }: TaskCardProps) {
+const NEXT_STATUS: Record<TaskStatus, TaskStatus> = {
+  backlog: 'todo',
+  todo: 'in-progress',
+  'in-progress': 'review',
+  review: 'done',
+  done: 'todo',
+}
+
+export default function TaskCard({ task, canDelete = false, onDelete, onStatusChange }: TaskCardProps) {
   const isOverdue = task.status !== 'done' && new Date(task.dueDate) < new Date()
 
   return (
@@ -112,7 +121,18 @@ export default function TaskCard({ task, canDelete = false, onDelete }: TaskCard
 
         {/* Footer */}
         <div className="flex items-center justify-between pt-1 border-t border-gray-100">
-          <Badge variant={STATUS_VARIANT[task.status]}>{STATUS_LABEL[task.status]}</Badge>
+          {onStatusChange ? (
+            <button
+              type="button"
+              onClick={() => onStatusChange(task.id, NEXT_STATUS[task.status] ?? 'todo')}
+              title="Click to advance status"
+              className="cursor-pointer transition-transform hover:scale-[1.03]"
+            >
+              <Badge variant={STATUS_VARIANT[task.status]}>{STATUS_LABEL[task.status]}</Badge>
+            </button>
+          ) : (
+            <Badge variant={STATUS_VARIANT[task.status]}>{STATUS_LABEL[task.status]}</Badge>
+          )}
           <div className="flex items-center gap-3 text-xs text-gray-400">
             <span className="flex items-center gap-1">
               <User className="w-3 h-3" />

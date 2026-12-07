@@ -5,10 +5,10 @@ import { requireRole } from "../middleware/rbac.js";
 import { validateBody, validateObjectId, validateQuery } from "../middleware/validate.js";
 import { createUserSchema, updateUserSchema, userQuerySchema } from "../schemas/userSchemas.js";
 
-export function createUserRouter({ UserModel, jwtSecret } = {}) {
+export function createUserRouter({ UserModel, ActivityModel, jwtSecret, realtime } = {}) {
   const router = Router();
   const authenticate = createAuthMiddleware(UserModel, jwtSecret);
-  const controller = createUserController(UserModel);
+  const controller = createUserController(UserModel, { ActivityModel, realtime });
 
   // User management & RBAC administration is restricted to Admins
   router.use(authenticate, requireRole(["admin"]));

@@ -1,27 +1,34 @@
+import http from "node:http";
 import dotenv from "dotenv";
 dotenv.config();
 
 import { env } from "./config/env.js";
 import { createApp } from "./app.js";
 import connectDB from "./config/db.js";
+import { attachSocketServer } from "./socket/index.js";
 
 const startServer = async () => {
   try {
     // MongoDB connection
     await connectDB();
 
-    // Create Express application
+    // Create Express application and attach authenticated Socket.io server
     const app = createApp();
-
-    // Start server
-    const PORT = env.port || 4000;
-
-    app.listen(PORT, () => {
-      console.log(
-        `[pulseworks-backend] Listening on http://localhost:${PORT}`
-      );
+    const httpServer = http.createServer(app);
+    attachSocketServer(httpServer, {
+      app,
+      corsOrigins: env.corsOrigins,
+      jwtSecret: env.jwtSecret,
     });
 
+    // Start HTTP + WebSocket server
+    const PORT = env.port || 4000;
+
+    httpServer.listen(PORT, () => {
+      console.log(
+        `[pulseworks-backend] HTTP + Socket.io listening on http://localhost:${PORT}`
+      );
+    });
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);

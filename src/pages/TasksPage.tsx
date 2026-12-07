@@ -26,7 +26,7 @@ interface TasksPageProps {
 
 export default function TasksPage({ tasks, onAdd }: TasksPageProps) {
   const { isAdmin } = useAuth()
-  const { deleteTask, taskError, clearTaskError, setTaskError } = useTasks()
+  const { updateTask, deleteTask, taskError, clearTaskError, setTaskError } = useTasks()
   const [showForm, setShowForm]     = useState(false)
   const [search, setSearch]         = useState('')
   const [filterPriority, setFilter] = useState<'all' | TaskPriority>('all')
@@ -45,6 +45,14 @@ export default function TasksPage({ tasks, onAdd }: TasksPageProps) {
       await deleteTask(id)
     } catch (err: unknown) {
       setTaskError(err instanceof Error ? err.message : 'Failed to delete task')
+    }
+  }
+
+  async function handleStatusChange(id: string, nextStatus: TaskStatus) {
+    try {
+      await updateTask(id, { status: nextStatus })
+    } catch (err: unknown) {
+      setTaskError(err instanceof Error ? err.message : 'Failed to update task status')
     }
   }
 
@@ -143,6 +151,7 @@ export default function TasksPage({ tasks, onAdd }: TasksPageProps) {
                       task={task}
                       canDelete={isAdmin}
                       onDelete={(id) => void handleDelete(id)}
+                      onStatusChange={(id, nextStatus) => void handleStatusChange(id, nextStatus)}
                     />
                   ))
                 )}

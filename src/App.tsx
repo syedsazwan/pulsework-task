@@ -1,11 +1,14 @@
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import Navbar from '@/components/Navbar'
+import NotificationToast from '@/components/NotificationToast'
 import Sidebar, { type PageId } from '@/components/Sidebar'
 import SystemBanner from '@/components/SystemBanner'
 import { AuthProvider, useAuth } from '@/context/AuthContext'
+import { RealtimeProvider } from '@/context/RealtimeContext'
 import { SettingsProvider } from '@/context/SettingsContext'
 import { TaskProvider, useTasks } from '@/context/TaskContext'
+import ActivityChatPage from '@/pages/ActivityChatPage'
 import AIChatPage from '@/pages/AIChatPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import AuthPage from '@/pages/AuthPage'
@@ -41,12 +44,14 @@ function AppContent() {
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           {page === 'dashboard' && <DashboardPage tasks={tasks} />}
           {page === 'tasks'     && <TasksPage     tasks={tasks} onAdd={addTask} />}
+          {page === 'activity'  && <ActivityChatPage />}
           {page === 'analytics' && <AnalyticsPage tasks={tasks} />}
           {page === 'ai-chat'   && <AIChatPage />}
           {page === 'team'      && <TeamPage />}
           {page === 'settings'  && <SettingsPage />}
         </main>
       </div>
+      <NotificationToast onNavigate={setPage} />
     </div>
   )
 }
@@ -55,9 +60,11 @@ export default function App() {
   return (
     <AuthProvider>
       <SettingsProvider>
-        <TaskProvider>
-          <AppContent />
-        </TaskProvider>
+        <RealtimeProvider>
+          <TaskProvider>
+            <AppContent />
+          </TaskProvider>
+        </RealtimeProvider>
       </SettingsProvider>
     </AuthProvider>
   )

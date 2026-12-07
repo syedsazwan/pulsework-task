@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/context/AuthContext'
+import { useRealtime } from '@/context/RealtimeContext'
 import { apiRequest } from '@/lib/apiClient'
 import { MOCK_TASKS, type Task } from '@/lib/mock-data'
 import type { TaskFormData } from '@/schemas/taskSchema'
@@ -10,6 +11,7 @@ interface TaskContextValue {
   clearTaskError: () => void
   setTaskError: (msg: string) => void
   addTask: (data: TaskFormData) => Promise<void>
+  updateTask: (id: string, updates: Partial<Task>) => Promise<Task | null>
   deleteTask: (id: string) => Promise<void>
   clearAllTasks: () => Promise<void>
 }
@@ -47,6 +49,7 @@ function normalizeTask(raw: Partial<Task> & { _id?: string }): Task {
 
 export function TaskProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth()
+  const { subscribeTaskEvents } = useRealtime()
   const [tasks, setTasks]         = useState<Task[]>(MOCK_TASKS)
   const [taskError, setTaskError] = useState('')
 
@@ -72,6 +75,24 @@ export function TaskProvider({ children }: { children: ReactNode }) {
 
     return () => controller.abort()
   }, [isAuthenticated])
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined
+    return subscribeTaskEvents(({ type, payload }) => {
+      const p = payload as (Partial<Task> & { _id?: string; id?: string }) | undefined
+      if (type === 'task:created' && p?.id) {
+        const next = normalizeTask(p)
+        setTasks((prev) => (prev.some((t) => t.id === next.id) ? prev : [next, ...prev]))
+      } else if (type === 'task:updated' && p?.id) {
+        const next = normalizeTask(p)
+        setTasks((prev) => prev.map((t) => (t.id === next.id ? next : t)))
+      } else if (type === 'task:deleted' && p?.id) {
+        setTasks((prev) => prev.filter((t) => t.id !== p.id))
+      } else if (type === 'task:cleared') {
+        setTasks([])
+      }
+    })
+  }, [isAuthenticated, subscribeTaskEvents])
 
   async function addTask(data: TaskFormData) {
     setTaskError('')
@@ -112,8 +133,35 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     })
 
     if (payload?.success && payload.data) {
-      setTasks((prev) => [normalizeTask(payload.data!), ...prev])
+      const saved = normalizeTask(payload.data)
+      setTasks((prev) => (prev.some((t) => t.id === saved.id) ? prev : [saved, ...prev]))
     }
+  }
+
+  async function updateTask(id: string, updates: Partial<Task>): Promise<Task | null> {
+    setTaskError('')
+    if (!isAuthenticated) {
+      let updatedLocal: Task | null = null
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id !== id) return t
+          updatedLocal = { ...t, ...updates }
+          return updatedLocal
+        }),
+      )
+      return updatedLocal
+    }
+
+    const payload = await apiRequest<{ success?: boolean; data?: Partial<Task> & { _id?: string } }>(`/tasks/${id}`, {
+      method: 'PATCH',
+      body: updates,
+    })
+    if (payload?.success && payload.data) {
+      const next = normalizeTask(payload.data)
+      setTasks((prev) => prev.map((t) => (t.id === id ? next : t)))
+      return next
+    }
+    return null
   }
 
   async function deleteTask(id: string) {
@@ -142,6 +190,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         clearTaskError: () => setTaskError(''),
         setTaskError,
         addTask,
+        updateTask,
         deleteTask,
         clearAllTasks,
       }}
