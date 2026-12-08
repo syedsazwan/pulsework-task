@@ -8,10 +8,12 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "test:node": "node --test tests/*.test.js",
+    "test:all": "npm run test && npm run test:node"
   },
   "dependencies": {
-    "cloudinary": "^1.41.3",
+    "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
@@ -24,10 +26,17 @@
     "multer-storage-cloudinary": "^4.0.0",
     "openai": "^7.69.0",
     "socket.io": "^4.8.4",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "jest": "^30.5.2",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.1.0"
+  },
+  "overrides": {
+    "cloudinary": "^2.11.0",
+    "glob": "^14.0.8",
+    "minimatch": "^11.0.10",
+    "ws": "^8.23.1"
   }
 }
