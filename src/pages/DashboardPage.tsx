@@ -1,136 +1,274 @@
-import { AlertCircle, CheckCircle2, Clock, TrendingUp, Users, Zap, type LucideIcon } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Flame,
+  Loader2,
+  RefreshCw,
+} from 'lucide-react'
 import TaskCard from '@/components/TaskCard'
+import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
-import { MOCK_TEAM, type Task } from '@/lib/mock-data'
+import { StatCard } from '@/components/ui/StatCard'
+import { useAuth } from '@/context/AuthContext'
+import { useRealtime } from '@/context/RealtimeContext'
+import { useTasks } from '@/context/TaskContext'
+import type { Task } from '@/lib/mock-data'
 
-interface StatCardProps {
-  label: string
-  value: number
-  icon: LucideIcon
-  delta?: string
-  color: string
-}
-
-function StatCard({ label, value, icon: Icon, delta, color }: StatCardProps) {
+function getInitials(name: string): string {
   return (
-    <Card>
-      <CardContent className="pt-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs text-gray-500 mb-1">{label}</p>
-            <p className="text-2xl font-bold text-gray-900">{value}</p>
-            {delta && <p className="text-xs text-emerald-600 mt-1">{delta}</p>}
-          </div>
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${color}`}>
-            <Icon className="w-4 h-4 text-white" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    name
+      .trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'U'
   )
 }
 
 export default function DashboardPage({ tasks }: { tasks: Task[] }) {
+  const { isAdmin } = useAuth()
+  const { onlineUsers } = useRealtime()
+  const { loadingTasks, taskError, refreshTasks, updateTask, deleteTask } = useTasks()
+
+  const total      = tasks.length
   const done       = tasks.filter((t) => t.status === 'done').length
   const inProgress = tasks.filter((t) => t.status === 'in-progress').length
+  const inReview   = tasks.filter((t) => t.status === 'review').length
   const overdue    = tasks.filter((t) => t.status !== 'done' && new Date(t.dueDate) < new Date()).length
   const critical   = tasks.filter((t) => t.priority === 'critical').length
 
-  const recentTasks = [...tasks]
-    .sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime())
-    .slice(0, 4)
+  const completionRate = total > 0 ? Math.round((done / total) * 100) : 0
+  const activeRate     = total > 0 ? Math.round(((inProgress + inReview) / total) * 100) : 0
+
+  const onlineNames = new Set(onlineUsers.map((u) => u.name.trim().toLowerCase()))
+
+  const assigneeMap = new Map<
+    string,
+    { name: string; initials: string; total: number; done: number; active: number; online: boolean }
+  >()
+  for (const task of tasks) {
+    const name = (task.assignee || 'Unassigned').trim()
+    const current = assigneeMap.get(name) ?? {
+      name,
+      initials: task.avatarInitials || getInitials(name),
+      total: 0,
+      done: 0,
+      active: 0,
+      online: onlineNames.has(name.toLowerCase()),
+    }
+    current.total += 1
+    if (task.status === 'done') current.done += 1
+    if (task.status === 'in-progress' || task.status === 'review') current.active += 1
+    assigneeMap.set(name, current)
+  }
+  const teamActivity = Array.from(assigneeMap.values()).slice(0, 6)
+
+  const recentTasks  = tasks.slice(0, 4)
+  const urgentTasks  = tasks.filter(
+    (t) => t.status !== 'done' && (t.priority === 'critical' || t.priority === 'high'),
+  ).slice(0, 4)
+
+  const sprintMetrics = [
+    { label: 'Completion rate', value: `${completionRate}%`, tone: 'text-emerald-600' },
+    { label: 'Active work',     value: `${activeRate}%`,     tone: 'text-indigo-600' },
+    { label: 'Overdue tasks',   value: String(overdue),      tone: overdue > 0 ? 'text-red-600' : 'text-gray-700' },
+    { label: 'Critical open',   value: String(tasks.filter((t) => t.status !== 'done' && t.priority === 'critical').length), tone: critical > 0 ? 'text-amber-600' : 'text-gray-700' },
+  ]
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Welcome back — here&apos;s what&apos;s happening today.</p>
-      </div>
-
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Completed"   value={done}       icon={CheckCircle2} delta="+2 this week" color="bg-emerald-500" />
-        <StatCard label="In Progress" value={inProgress} icon={Clock}                             color="bg-blue-500"    />
-        <StatCard label="Overdue"     value={overdue}    icon={AlertCircle}                        color="bg-red-500"     />
-        <StatCard label="Critical"    value={critical}   icon={Zap}                                color="bg-orange-500"  />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Recent tasks */}
-        <div className="lg:col-span-2 flex flex-col gap-3">
-          <h2 className="font-semibold text-gray-800 text-sm">Recent Tasks</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {recentTasks.map((task) => (
-              <TaskCard key={task.id} task={task} />
-            ))}
-          </div>
+    <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">Project Dashboard</h1>
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">
+            Live overview of workspace tasks, progress, and team workload
+          </p>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void refreshTasks()}
+          disabled={loadingTasks}
+          className="gap-1.5"
+        >
+          {loadingTasks ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="w-3.5 h-3.5" />
+          )}
+          Refresh
+        </Button>
+      </div>
 
-        {/* Right column */}
-        <div className="flex flex-col gap-4">
-          {/* Team activity */}
-          <div>
-            <h2 className="font-semibold text-gray-800 text-sm flex items-center gap-2 mb-3">
-              <Users className="w-4 h-4 text-gray-400" /> Team Activity
-            </h2>
-            <Card>
-              <CardContent className="pt-5 flex flex-col gap-4">
-                {MOCK_TEAM.map((member) => (
-                  <div key={member.id} className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-full ${member.color} flex items-center justify-center text-white text-xs font-semibold shrink-0`}>
-                      {member.initials}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <p className="text-xs font-medium text-gray-800 truncate">{member.name}</p>
-                        <span className="text-xs text-gray-400">{member.tasksCompleted}/{member.tasksTotal}</span>
-                      </div>
-                      <div className="w-full bg-gray-100 rounded-full h-1.5">
-                        <div
-                          className="bg-indigo-500 h-1.5 rounded-full"
-                          style={{ width: `${(member.tasksCompleted / member.tasksTotal) * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
+      {taskError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-3">
+          <span>{taskError}</span>
+          <Button size="sm" variant="outline" onClick={() => void refreshTasks()}>
+            Retry
+          </Button>
+        </div>
+      )}
 
-          {/* Sprint health */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-indigo-500" /> Sprint Health
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {[
-                { label: 'Velocity',  value: '87%', color: 'text-emerald-600' },
-                { label: 'Burn rate', value: '72%', color: 'text-blue-600'    },
-                { label: 'Blockers',  value: '2',   color: 'text-red-600'     },
-              ].map(({ label, value, color }) => (
-                <div key={label} className="flex justify-between text-sm">
-                  <span className="text-gray-500">{label}</span>
-                  <span className={`font-semibold ${color}`}>{value}</span>
+      {/* KPI Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Completed Tasks"
+          value={done}
+          delta={`${completionRate}% of ${total} total`}
+          deltaType="positive"
+          icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+          iconBg="bg-emerald-50"
+        />
+        <StatCard
+          label="In Progress"
+          value={inProgress}
+          delta={`${inReview} in review`}
+          deltaType="neutral"
+          icon={<Clock className="w-5 h-5 text-indigo-600" />}
+          iconBg="bg-indigo-50"
+        />
+        <StatCard
+          label="Overdue"
+          value={overdue}
+          delta={overdue > 0 ? 'Needs attention' : 'On track'}
+          deltaType={overdue > 0 ? 'negative' : 'positive'}
+          icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+          iconBg="bg-amber-50"
+        />
+        <StatCard
+          label="Critical Priority"
+          value={critical}
+          delta={`${tasks.filter((t) => t.status !== 'done' && t.priority === 'critical').length} open`}
+          deltaType={critical > 0 ? 'negative' : 'neutral'}
+          icon={<Flame className="w-5 h-5 text-red-600" />}
+          iconBg="bg-red-50"
+        />
+      </div>
+
+      {loadingTasks && total === 0 ? (
+        <div className="flex items-center justify-center py-16 text-gray-500 gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+          <span className="text-sm">Loading dashboard metrics…</span>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Recent Tasks */}
+            <div className="lg:col-span-2 flex flex-col gap-3">
+              <h2 className="text-sm font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider">
+                Recent Tasks
+              </h2>
+              {recentTasks.length === 0 ? (
+                <Card>
+                  <CardContent className="py-10 text-center text-sm text-gray-400 dark:text-slate-500">
+                    No tasks found yet. Create a task in the Tasks tab to see live progress here.
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {recentTasks.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      canDelete={isAdmin}
+                      onDelete={(id) => void deleteTask(id)}
+                      onStatusChange={(id, status) => void updateTask(id, { status })}
+                    />
+                  ))}
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+              )}
+            </div>
 
-      {/* All tasks */}
-      <div>
-        <h2 className="font-semibold text-gray-800 text-sm mb-3">All Tasks</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} />
-          ))}
-        </div>
-      </div>
+            {/* Right Column: Team Workload & Sprint Health */}
+            <div className="flex flex-col gap-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-semibold text-gray-700 uppercase tracking-wider">
+                    Team Activity
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {teamActivity.length === 0 ? (
+                    <p className="text-xs text-gray-400 py-2">No assigned tasks yet.</p>
+                  ) : (
+                    teamActivity.map((member) => {
+                      const pct = member.total > 0 ? Math.round((member.done / member.total) * 100) : 0
+                      return (
+                        <div key={member.name} className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="relative w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0">
+                              {member.initials}
+                              {member.online && (
+                                <span
+                                  title="Online"
+                                  className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"
+                                />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-gray-800 dark:text-slate-100 truncate">{member.name}</p>
+                              <p className="text-xs text-gray-400 dark:text-slate-400">
+                                {member.done}/{member.total} done · {member.active} active
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">{pct}%</span>
+                        </div>
+                      )
+                    })
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-semibold text-gray-700 uppercase tracking-wider">
+                    Sprint Health
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-2.5">
+                  <div className="w-full bg-gray-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                    <div
+                      className="bg-emerald-500 h-2 rounded-full transition-all"
+                      style={{ width: `${completionRate}%` }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {sprintMetrics.map((m) => (
+                      <div key={m.label} className="rounded-lg bg-gray-50 dark:bg-slate-800/70 p-2.5">
+                        <p className="text-[11px] text-gray-500 dark:text-slate-400">{m.label}</p>
+                        <p className={`text-base font-bold ${m.tone}`}>{m.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Priority Attention */}
+          {urgentTasks.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <h2 className="text-sm font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider">
+                High &amp; Critical Attention
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {urgentTasks.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    canDelete={isAdmin}
+                    onDelete={(id) => void deleteTask(id)}
+                    onStatusChange={(id, status) => void updateTask(id, { status })}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

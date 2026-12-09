@@ -34,7 +34,7 @@ const ENV_CONFIG: Record<string, BannerConfigItem> = {
   development: {
     bg: 'bg-indigo-600',
     Icon: CheckCircle,
-    getMessage: (name, version) => `${name} v${version} — Development build. Mock/API data is active.`,
+    getMessage: (name, version) => `${name} v${version} — Development mode. Connected to local API.`,
   },
 }
 

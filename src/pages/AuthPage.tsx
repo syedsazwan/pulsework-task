@@ -184,7 +184,7 @@ export default function AuthPage() {
               </Button>
             </form>
 
-            {!isRegister && (
+            {!isRegister && !import.meta.env.PROD && import.meta.env.VITE_APP_ENV !== 'production' && (
               <div className="mt-5 pt-4 border-t border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />

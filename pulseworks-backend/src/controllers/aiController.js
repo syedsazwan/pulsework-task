@@ -52,17 +52,19 @@ You help teams manage tasks, plan sprints, write descriptions, estimate prioriti
 Keep replies focused and practical. Use markdown formatting (bold, bullet lists, code blocks) where it aids clarity.
 Never invent data the user hasn't provided. If you don't know something, say so.`;
 
-export function createAiController() {
+export function createAiController({ openaiClient } = {}) {
+  const resolveClient = () => openaiClient ?? getOpenAIClient();
+
   return {
     // POST /api/ai/summarize
     summarizeTask: asyncHandler(async (req, res) => {
-      const openai = getOpenAIClient();
+      const openai = resolveClient();
       const prompt = buildSummaryPrompt(req.body);
 
       let summary;
       try {
         const completion = await openai.chat.completions.create({
-          model: "gpt-4o-mini",
+          model: env.openaiModel,
           messages: [{ role: "user", content: prompt }],
           max_tokens: 150,
           temperature: 0.4,
@@ -81,7 +83,7 @@ export function createAiController() {
 
     // POST /api/ai/chat
     chat: asyncHandler(async (req, res) => {
-      const openai = getOpenAIClient();
+      const openai = resolveClient();
       const { messages } = req.body;
 
       if (messages[messages.length - 1]?.role !== "user") {
@@ -91,7 +93,7 @@ export function createAiController() {
       let reply;
       try {
         const completion = await openai.chat.completions.create({
-          model: "gpt-4o-mini",
+          model: env.openaiModel,
           messages: [
             { role: "system", content: CHAT_SYSTEM_PROMPT },
             ...messages,

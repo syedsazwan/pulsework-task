@@ -79,6 +79,7 @@ export interface ChatMessage {
 }
 
 export interface SummarizeTaskInput {
+  taskId?: string
   title: string
   description: string
   priority?: string

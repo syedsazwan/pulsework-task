@@ -28,6 +28,11 @@ const startServer = async () => {
       console.log(
         `[pulseworks-backend] HTTP + Socket.io listening on http://localhost:${PORT}`
       );
+      if (!env.openaiApiKey) {
+        console.warn(
+          "[pulseworks-backend] Warning: OPENAI_API_KEY is not configured — /api/ai/chat and /api/ai/summarize will return 503 AI_NOT_CONFIGURED."
+        );
+      }
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);

@@ -7,22 +7,44 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import type { TaskAttachment } from '@/lib/mock-data'
+import type { Task, TaskAttachment } from '@/lib/mock-data'
 import { taskSchema, type TaskFormData } from '@/schemas/taskSchema'
 
 interface TaskCreationFormProps {
   onSubmit: (data: TaskFormData) => void
   onCancel: () => void
+  initialTask?: Task | null
 }
 
-export default function TaskCreationForm({ onSubmit, onCancel }: TaskCreationFormProps) {
-  const [attachment, setAttachment] = useState<TaskAttachment | null>(null)
+function toDateInputValue(dueDate?: string): string {
+  if (!dueDate) return ''
+  if (/^\d{4}-\d{2}-\d{2}/.test(dueDate)) return dueDate.slice(0, 10)
+  const parsed = new Date(dueDate)
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10)
+}
+
+export default function TaskCreationForm({ onSubmit, onCancel, initialTask }: TaskCreationFormProps) {
+  const [attachment, setAttachment] = useState<TaskAttachment | null>(initialTask?.attachment ?? null)
+  const isEditing = Boolean(initialTask)
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<TaskFormData>({ resolver: zodResolver(taskSchema) })
+  } = useForm<TaskFormData>({
+    resolver: zodResolver(taskSchema),
+    defaultValues: initialTask
+      ? {
+          title: initialTask.title,
+          description: initialTask.description,
+          priority: initialTask.priority,
+          status: initialTask.status,
+          assignee: initialTask.assignee,
+          dueDate: toDateInputValue(initialTask.dueDate),
+          tags: Array.isArray(initialTask.tags) ? initialTask.tags.join(', ') : '',
+        }
+      : undefined,
+  })
 
   function handleCreate(data: TaskFormData) {
     onSubmit({ ...data, attachment: attachment ?? null })
@@ -31,7 +53,7 @@ export default function TaskCreationForm({ onSubmit, onCancel }: TaskCreationFor
   return (
     <form onSubmit={handleSubmit(handleCreate)} className="flex flex-col gap-4">
       <div className="flex items-center justify-between mb-1">
-        <h2 className="font-semibold text-gray-800">Create New Task</h2>
+        <h2 className="font-semibold text-gray-800">{isEditing ? 'Edit Task' : 'Create New Task'}</h2>
         <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label="Close form">
           <X className="w-4 h-4" />
         </Button>
@@ -98,7 +120,7 @@ export default function TaskCreationForm({ onSubmit, onCancel }: TaskCreationFor
       <div className="flex gap-3 justify-end pt-2 border-t border-gray-100">
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating…' : 'Create Task'}
+          {isSubmitting ? 'Saving…' : isEditing ? 'Save Changes' : 'Create Task'}
         </Button>
       </div>
     </form>

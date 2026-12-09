@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, LogOut, Search, Settings, Zap } from 'lucide-react'
+import { Bell, CheckCheck, LogOut, Menu, Search, Settings, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import type { PageId } from '@/components/Sidebar'
@@ -9,9 +9,17 @@ import { cn } from '@/lib/utils'
 
 interface NavbarProps {
   onNavigate: (page: PageId) => void
+  searchQuery?: string
+  onSearchChange?: (query: string) => void
+  onToggleMobileMenu?: () => void
 }
 
-export default function Navbar({ onNavigate }: NavbarProps) {
+export default function Navbar({
+  onNavigate,
+  searchQuery = '',
+  onSearchChange,
+  onToggleMobileMenu,
+}: NavbarProps) {
   const { user, isAdmin, logout } = useAuth()
   const { profile } = useSettings()
   const { connectionStatus, activities, unreadCount, markActivitiesRead } = useRealtime()
@@ -43,27 +51,47 @@ export default function Navbar({ onNavigate }: NavbarProps) {
   }, [notifOpen])
 
   return (
-    <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6 shrink-0 z-20">
-      {/* Brand */}
-      <button
-        type="button"
-        onClick={() => onNavigate('dashboard')}
-        className="flex items-center gap-2 cursor-pointer"
-      >
-        <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center">
-          <Zap className="w-4 h-4 text-white" fill="white" />
-        </div>
-        <span className="font-bold text-base text-gray-900 hidden sm:block">
-          PulseWorks <span className="text-indigo-600">AI</span>
-        </span>
-      </button>
+    <header className="h-14 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between px-4 md:px-6 shrink-0 z-20">
+      {/* Brand & Mobile Menu */}
+      <div className="flex items-center gap-2">
+        {onToggleMobileMenu && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggleMobileMenu}
+            aria-label="Toggle navigation"
+            className="md:hidden h-8 w-8"
+          >
+            <Menu className="w-4 h-4" />
+          </Button>
+        )}
+        <button
+          type="button"
+          onClick={() => onNavigate('dashboard')}
+          className="flex items-center gap-2 cursor-pointer"
+        >
+          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center">
+            <Zap className="w-4 h-4 text-white" fill="white" />
+          </div>
+          <span className="font-bold text-base text-gray-900 dark:text-slate-100 hidden sm:block">
+            PulseWorks <span className="text-indigo-600 dark:text-indigo-400">AI</span>
+          </span>
+        </button>
+      </div>
 
       {/* Search */}
-      <div className="hidden md:flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 h-9 w-64 lg:w-80">
-        <Search className="w-4 h-4 text-gray-400 shrink-0" />
+      <div className="hidden md:flex items-center gap-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg px-3 h-9 w-64 lg:w-80">
+        <Search className="w-4 h-4 text-gray-400 dark:text-slate-400 shrink-0" />
         <input
-          placeholder="Search tasks, docs, people…"
-          className="bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none w-full"
+          value={searchQuery}
+          onChange={(e) => {
+            const val = e.target.value
+            onSearchChange?.(val)
+            if (val.trim()) onNavigate('tasks')
+          }}
+          placeholder="Search tasks by title or assignee…"
+          aria-label="Search tasks"
+          className="bg-transparent text-sm text-gray-700 dark:text-slate-200 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none w-full"
         />
       </div>
 
@@ -74,7 +102,7 @@ export default function Navbar({ onNavigate }: NavbarProps) {
           type="button"
           onClick={() => onNavigate('activity')}
           title={`Realtime: ${connectionStatus}`}
-          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer"
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 cursor-pointer"
         >
           <span
             className={cn(
@@ -107,29 +135,29 @@ export default function Navbar({ onNavigate }: NavbarProps) {
           </Button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden">
-              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-gray-100">
-                <span className="text-xs font-semibold text-gray-800">Notifications</span>
+            <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden">
+              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-gray-100 dark:border-slate-800">
+                <span className="text-xs font-semibold text-gray-800 dark:text-slate-100">Notifications</span>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={() => void markActivitiesRead('all')}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 cursor-pointer"
                   >
                     <CheckCheck className="w-3 h-3" /> Mark all read
                   </button>
                 )}
               </div>
-              <div className="max-h-64 overflow-y-auto divide-y divide-gray-100">
+              <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
                 {activities.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-gray-400">No recent notifications.</div>
+                  <div className="py-6 text-center text-xs text-gray-400 dark:text-slate-500">No recent notifications.</div>
                 ) : (
                   activities.slice(0, 6).map((item) => {
                     const isUnread = !Array.isArray(item.readBy) || !item.readBy.includes(userId)
                     return (
-                      <div key={item.id} className={cn('px-3.5 py-2.5 text-xs', isUnread && 'bg-indigo-50/40')}>
-                        <p className="font-semibold text-gray-800">{item.title}</p>
-                        <p className="text-gray-500 line-clamp-2 mt-0.5">{item.description}</p>
+                      <div key={item.id} className={cn('px-3.5 py-2.5 text-xs', isUnread && 'bg-indigo-50/40 dark:bg-indigo-950/30')}>
+                        <p className="font-semibold text-gray-800 dark:text-slate-100">{item.title}</p>
+                        <p className="text-gray-500 dark:text-slate-400 line-clamp-2 mt-0.5">{item.description}</p>
                       </div>
                     )
                   })
@@ -141,7 +169,7 @@ export default function Navbar({ onNavigate }: NavbarProps) {
                   setNotifOpen(false)
                   onNavigate('activity')
                 }}
-                className="w-full py-2 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 border-t border-gray-100 cursor-pointer"
+                className="w-full py-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 border-t border-gray-100 dark:border-slate-800 cursor-pointer"
               >
                 Open Live Activity & Chat &rarr;
               </button>
@@ -153,7 +181,7 @@ export default function Navbar({ onNavigate }: NavbarProps) {
           <Settings className="w-4 h-4" />
         </Button>
 
-        <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-gray-200">
+        <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-gray-200 dark:border-slate-700">
           <button
             type="button"
             onClick={() => onNavigate('settings')}
@@ -162,11 +190,11 @@ export default function Navbar({ onNavigate }: NavbarProps) {
             {initials}
           </button>
           <div className="hidden md:flex flex-col leading-tight">
-            <span className="text-xs font-semibold text-gray-800">{displayName}</span>
+            <span className="text-xs font-semibold text-gray-800 dark:text-slate-100">{displayName}</span>
             <span
               className={cn(
                 'text-[10px] font-semibold uppercase tracking-wider',
-                isAdmin ? 'text-indigo-600' : 'text-gray-500',
+                isAdmin ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-slate-400',
               )}
             >
               {displayRole}
@@ -180,7 +208,7 @@ export default function Navbar({ onNavigate }: NavbarProps) {
           onClick={() => void logout()}
           title="Sign out"
           aria-label="Sign out"
-          className="text-gray-500 hover:text-red-600 hover:bg-red-50"
+          className="text-gray-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
         >
           <LogOut className="w-4 h-4" />
         </Button>

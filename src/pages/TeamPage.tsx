@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, Plus, Shield, ShieldAlert, Trash2, UserCheck, Users, X } from 'lucide-react'
+import { AlertCircle, Loader2, Plus, Search, Shield, ShieldAlert, Trash2, UserCheck, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -24,6 +24,9 @@ export default function TeamPage() {
   const [error, setError]           = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [search, setSearch]         = useState('')
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
   const [formState, setFormState]   = useState({
     name: '',
     email: '',
@@ -143,12 +146,25 @@ export default function TeamPage() {
   const adminCount  = users.filter((u) => u.role === 'admin').length
   const memberCount = users.filter((u) => u.role === 'member').length
 
+  const filteredUsers = users.filter((u) => {
+    const q = search.trim().toLowerCase()
+    const matchesSearch =
+      !q ||
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      (u.title ?? '').toLowerCase().includes(q)
+    const matchesRole = roleFilter === 'all' || u.role === roleFilter
+    const matchesStatus =
+      statusFilter === 'all' || (statusFilter === 'active' ? u.isActive : !u.isActive)
+    return matchesSearch && matchesRole && matchesStatus
+  })
+
   return (
-    <div className="flex flex-col gap-6 max-w-5xl">
+    <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Team & RBAC</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Manage workspace members, Admin/Member roles, and account status.</p>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">Team &amp; RBAC</h1>
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">Manage workspace members, Admin/Member roles, and account status.</p>
         </div>
         <Button onClick={() => setShowCreate((v) => !v)}>
           {showCreate ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -157,10 +173,10 @@ export default function TeamPage() {
       </div>
 
       {/* KPI */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card><CardContent className="pt-4"><p className="text-xs text-gray-500">Total Users</p><p className="text-2xl font-bold text-gray-900 mt-1">{users.length}</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-xs text-gray-500">Admins</p><p className="text-2xl font-bold text-indigo-600 mt-1">{adminCount}</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-xs text-gray-500">Members</p><p className="text-2xl font-bold text-gray-800 mt-1">{memberCount}</p></CardContent></Card>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card><CardContent className="pt-4"><p className="text-xs text-gray-500 dark:text-slate-400">Total Users</p><p className="text-2xl font-bold text-gray-900 dark:text-slate-100 mt-1">{users.length}</p></CardContent></Card>
+        <Card><CardContent className="pt-4"><p className="text-xs text-gray-500 dark:text-slate-400">Admins</p><p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">{adminCount}</p></CardContent></Card>
+        <Card><CardContent className="pt-4"><p className="text-xs text-gray-500 dark:text-slate-400">Members</p><p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">{memberCount}</p></CardContent></Card>
       </div>
 
       {error && (
@@ -194,33 +210,64 @@ export default function TeamPage() {
       )}
 
       <Card>
-        <CardHeader className="border-b border-gray-100 pb-3">
+        <CardHeader className="border-b border-gray-100 dark:border-slate-800 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-indigo-600" /> Workspace Directory
+            <Users className="w-4 h-4 text-indigo-600" /> Workspace Directory ({filteredUsers.length})
           </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 divide-y divide-gray-100">
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-gray-500 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" /> Loading users…
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search members…"
+                className="pl-8 h-8 text-xs w-44"
+              />
             </div>
-          ) : users.length === 0 ? (
-            <div className="py-10 text-center text-sm text-gray-500">No users found.</div>
+            <Select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value as 'all' | UserRole)}
+              className="h-8 text-xs w-28"
+              aria-label="Filter by role"
+            >
+              <option value="all">All Roles</option>
+              <option value="admin">Admin</option>
+              <option value="member">Member</option>
+            </Select>
+            <Select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+              className="h-8 text-xs w-28"
+              aria-label="Filter by status"
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Disabled</option>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0 divide-y divide-gray-100 dark:divide-slate-800">
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 py-10 text-gray-500 dark:text-slate-400 text-sm">
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" /> Loading users…
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="py-10 text-center text-sm text-gray-500 dark:text-slate-400">No matching users found.</div>
           ) : (
-            users.map((u) => {
+            filteredUsers.map((u) => {
               const isSelf = currentUser?.id === u.id
               return (
                 <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-gray-800 truncate">{u.name}</p>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-slate-100 truncate">{u.name}</p>
                       <Badge variant={u.role === 'admin' ? 'default' : 'outline'} className="capitalize">
                         {u.role}
                       </Badge>
                       {!u.isActive && <Badge variant="critical">Disabled</Badge>}
-                      {isSelf && <span className="text-[11px] text-indigo-600 font-medium">(You)</span>}
+                      {isSelf && <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">(You)</span>}
                     </div>
-                    <p className="text-xs text-gray-500 mt-0.5">{u.email} · {u.title || 'Member'}</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">{u.email} · {u.title || 'Member'}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Button type="button" variant="outline" size="sm" onClick={() => void handleRoleToggle(u)}>

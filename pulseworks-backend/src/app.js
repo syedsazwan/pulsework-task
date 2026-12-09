@@ -30,6 +30,7 @@ export function createApp({
 } = {}) {
   const app = express();
 
+  app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.locals.realtime = realtime;
 

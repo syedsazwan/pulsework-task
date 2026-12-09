@@ -23,7 +23,7 @@ export function createHelmetMiddleware({ extraImgSrc = [] } = {}) {
       },
     },
     crossOriginEmbedderPolicy: false,
-    crossOriginResourcePolicy: { policy: "same-site" },
+    crossOriginResourcePolicy: { policy: "cross-origin" },
     frameguard: { action: "deny" },
     hsts: {
       maxAge: 31536000,

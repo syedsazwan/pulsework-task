@@ -233,15 +233,15 @@ export default function ActivityChatPage() {
   const isConnected = connectionStatus === 'connected'
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 max-w-7xl mx-auto w-full">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <Radio className="w-5 h-5 text-indigo-600" />
-            Live Activity & Team Chat
+          <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
+            <Radio className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            Live Activity &amp; Team Chat
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">
             Real-time task updates, @mention alerts, and workspace presence via Socket.IO.
           </p>
         </div>

@@ -3,7 +3,6 @@ import { useState } from 'react'
 import Navbar from '@/components/Navbar'
 import NotificationToast from '@/components/NotificationToast'
 import Sidebar, { type PageId } from '@/components/Sidebar'
-import SystemBanner from '@/components/SystemBanner'
 import { AuthProvider, useAuth } from '@/context/AuthContext'
 import { RealtimeProvider } from '@/context/RealtimeContext'
 import { SettingsProvider } from '@/context/SettingsContext'
@@ -21,11 +20,13 @@ function AppContent() {
   const { isAuthenticated, loading } = useAuth()
   const { tasks, addTask } = useTasks()
   const [page, setPage] = useState<PageId>('dashboard')
+  const [globalSearch, setGlobalSearch] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 text-gray-600 gap-2.5 font-sans">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-slate-950 text-gray-600 dark:text-slate-300 gap-2.5 font-sans">
+        <Loader2 className="w-5 h-5 animate-spin text-indigo-600 dark:text-indigo-400" />
         <span className="text-sm font-medium">Verifying session…</span>
       </div>
     )
@@ -35,23 +36,46 @@ function AppContent() {
     return <AuthPage />
   }
 
+  function handleNavigate(nextPage: PageId) {
+    setPage(nextPage)
+    setMobileMenuOpen(false)
+  }
+
   return (
-    <div className="flex flex-col h-screen bg-gray-100 font-sans antialiased">
-      <SystemBanner />
-      <Navbar onNavigate={setPage} />
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar activePage={page} onNavigate={setPage} />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          {page === 'dashboard' && <DashboardPage tasks={tasks} />}
-          {page === 'tasks'     && <TasksPage     tasks={tasks} onAdd={addTask} />}
-          {page === 'activity'  && <ActivityChatPage />}
-          {page === 'analytics' && <AnalyticsPage tasks={tasks} />}
-          {page === 'ai-chat'   && <AIChatPage />}
-          {page === 'team'      && <TeamPage />}
-          {page === 'settings'  && <SettingsPage />}
+    <div className="flex flex-col h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 font-sans antialiased overflow-hidden">
+      <Navbar
+        onNavigate={handleNavigate}
+        searchQuery={globalSearch}
+        onSearchChange={setGlobalSearch}
+        onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
+      />
+      <div className="relative flex flex-1 overflow-hidden">
+        <Sidebar
+          activePage={page}
+          onNavigate={handleNavigate}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto w-full h-full">
+            {page === 'dashboard' && <DashboardPage tasks={tasks} />}
+            {page === 'tasks'     && (
+              <TasksPage
+                tasks={tasks}
+                onAdd={addTask}
+                externalSearch={globalSearch}
+                onExternalSearchChange={setGlobalSearch}
+              />
+            )}
+            {page === 'activity'  && <ActivityChatPage />}
+            {page === 'analytics' && <AnalyticsPage tasks={tasks} />}
+            {page === 'ai-chat'   && <AIChatPage />}
+            {page === 'team'      && <TeamPage />}
+            {page === 'settings'  && <SettingsPage />}
+          </div>
         </main>
       </div>
-      <NotificationToast onNavigate={setPage} />
+      <NotificationToast onNavigate={handleNavigate} />
     </div>
   )
 }

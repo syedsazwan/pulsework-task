@@ -1,15 +1,17 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useRealtime } from '@/context/RealtimeContext'
 import { apiRequest } from '@/lib/apiClient'
-import { MOCK_TASKS, type Task } from '@/lib/mock-data'
+import type { Task } from '@/lib/mock-data'
 import type { TaskFormData } from '@/schemas/taskSchema'
 
 interface TaskContextValue {
   tasks: Task[]
+  loadingTasks: boolean
   taskError: string
   clearTaskError: () => void
   setTaskError: (msg: string) => void
+  refreshTasks: () => Promise<void>
   addTask: (data: TaskFormData) => Promise<void>
   updateTask: (id: string, updates: Partial<Task>) => Promise<Task | null>
   deleteTask: (id: string) => Promise<void>
@@ -50,31 +52,39 @@ function normalizeTask(raw: Partial<Task> & { _id?: string }): Task {
 export function TaskProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth()
   const { subscribeTaskEvents } = useRealtime()
-  const [tasks, setTasks]         = useState<Task[]>(MOCK_TASKS)
-  const [taskError, setTaskError] = useState('')
+  const [tasks, setTasks]               = useState<Task[]>([])
+  const [loadingTasks, setLoadingTasks] = useState(false)
+  const [taskError, setTaskError]       = useState('')
+
+  const refreshTasks = useCallback(async (signal?: AbortSignal) => {
+    if (!isAuthenticated) {
+      setTasks([])
+      setLoadingTasks(false)
+      setTaskError('')
+      return
+    }
+    setLoadingTasks(true)
+    setTaskError('')
+    try {
+      const payload = await apiRequest<{ success?: boolean; data?: Array<Partial<Task> & { _id?: string }> }>('/tasks', {
+        signal,
+      })
+      if (payload?.success && Array.isArray(payload.data)) {
+        setTasks(payload.data.map(normalizeTask))
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return
+      setTaskError(err instanceof Error ? err.message : 'Failed to load tasks from server')
+    } finally {
+      if (!signal?.aborted) setLoadingTasks(false)
+    }
+  }, [isAuthenticated])
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      setTasks(MOCK_TASKS)
-      setTaskError('')
-      return undefined
-    }
-
     const controller = new AbortController()
-    apiRequest<{ success?: boolean; data?: Array<Partial<Task> & { _id?: string }> }>('/tasks', {
-      signal: controller.signal,
-    })
-      .then((payload) => {
-        if (payload?.success && Array.isArray(payload.data)) {
-          setTasks(payload.data.map(normalizeTask))
-        }
-      })
-      .catch(() => {
-        // Keep local seed tasks when backend is offline
-      })
-
+    void refreshTasks(controller.signal)
     return () => controller.abort()
-  }, [isAuthenticated])
+  }, [refreshTasks])
 
   useEffect(() => {
     if (!isAuthenticated) return undefined
@@ -186,9 +196,11 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     <TaskContext.Provider
       value={{
         tasks,
+        loadingTasks,
         taskError,
         clearTaskError: () => setTaskError(''),
         setTaskError,
+        refreshTasks: () => refreshTasks(),
         addTask,
         updateTask,
         deleteTask,

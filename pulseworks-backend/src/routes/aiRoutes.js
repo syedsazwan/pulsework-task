@@ -27,10 +27,10 @@ const aiLimiter = rateLimit({
   },
 });
 
-export function createAiRouter({ UserModel, jwtSecret } = {}) {
+export function createAiRouter({ UserModel, jwtSecret, openaiClient } = {}) {
   const router       = Router();
   const authenticate = createAuthMiddleware(UserModel, jwtSecret);
-  const controller   = createAiController();
+  const controller   = createAiController({ openaiClient });
 
   router.use(authenticate, requireRole(["admin", "member"]), aiLimiter);
 

@@ -48,13 +48,21 @@ const DEFAULTS = {
 
 const SettingsContext = createContext<SettingsContextValue | null>(null)
 
+function getInitialTheme(): ThemeMode {
+  try {
+    return localStorage.getItem('pulseworks_theme') === 'dark' ? 'dark' : 'light'
+  } catch {
+    return DEFAULTS.theme
+  }
+}
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
+  const { user, updateProfile } = useAuth()
   const [profile, setProfile]             = useState<UserProfile>(DEFAULTS.profile)
-  const [theme, setTheme]                 = useState<ThemeMode>(DEFAULTS.theme)
+  const [theme, setThemeState]            = useState<ThemeMode>(getInitialTheme)
   const [notifications, setNotifications] = useState<NotificationSettings>(DEFAULTS.notifications)
   const [apiKey, setApiKey]               = useState<string>(DEFAULTS.apiKey)
-  const [workspaceName, setWorkspaceName] = useState<string>(DEFAULTS.workspaceName)
+  const [workspaceName, setWorkspaceNameState] = useState<string>(DEFAULTS.workspaceName)
   const [apiEndpoint, setApiEndpoint]     = useState<string>(DEFAULTS.apiEndpoint)
 
   useEffect(() => {
@@ -64,8 +72,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       email: user.email || DEFAULTS.profile.email,
       role: user.role || DEFAULTS.profile.role,
     })
-    if (user.workspaceName) setWorkspaceName(user.workspaceName)
-    if (user.theme === 'light' || user.theme === 'dark') setTheme(user.theme)
+    if (user.workspaceName) setWorkspaceNameState(user.workspaceName)
+    if (user.theme === 'light' || user.theme === 'dark') setThemeState(user.theme)
     if (user.notifications) {
       setNotifications({ ...DEFAULTS.notifications, ...user.notifications })
     }
@@ -73,10 +81,36 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
+    try {
+      localStorage.setItem('pulseworks_theme', theme)
+    } catch {
+      // Ignore storage quota errors
+    }
   }, [theme])
 
+  function setTheme(nextTheme: ThemeMode) {
+    setThemeState(nextTheme)
+    if (user) {
+      void updateProfile({ theme: nextTheme }).catch(() => {
+        // Keep local theme if backend request fails
+      })
+    }
+  }
+
+  function setWorkspaceName(name: string) {
+    setWorkspaceNameState(name)
+  }
+
   function toggleNotification(key: keyof NotificationSettings) {
-    setNotifications((prev) => ({ ...prev, [key]: !prev[key] }))
+    setNotifications((prev) => {
+      const next = { ...prev, [key]: !prev[key] }
+      if (user) {
+        void updateProfile({ notifications: next }).catch(() => {
+          // Keep local preference if backend request fails
+        })
+      }
+      return next
+    })
   }
 
   function regenerateApiKey() {
@@ -86,14 +120,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }
 
   function resetWorkspace() {
-    setWorkspaceName(DEFAULTS.workspaceName)
+    setWorkspaceNameState(DEFAULTS.workspaceName)
     setApiEndpoint(DEFAULTS.apiEndpoint)
     setNotifications(DEFAULTS.notifications)
+    setThemeState(DEFAULTS.theme)
     setProfile(
       user
         ? { name: user.name, email: user.email, role: user.role }
         : DEFAULTS.profile,
     )
+    if (user) {
+      void updateProfile({
+        workspaceName: DEFAULTS.workspaceName,
+        theme: DEFAULTS.theme,
+        notifications: DEFAULTS.notifications,
+      }).catch(() => {
+        // Ignore if offline
+      })
+    }
   }
 
   return (

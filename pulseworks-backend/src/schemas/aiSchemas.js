@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const summarizeTaskSchema = z.object({
+  taskId: z.string().trim().max(64).optional(),
   title: z
     .string()
     .trim()
@@ -9,8 +10,8 @@ export const summarizeTaskSchema = z.object({
   description: z
     .string()
     .trim()
-    .min(10, "Description must be at least 10 characters")
-    .max(500, "Description cannot exceed 500 characters"),
+    .min(3, "Description must be at least 3 characters")
+    .max(2000, "Description cannot exceed 2000 characters"),
   priority: z.string().trim().max(20).optional(),
   status: z.string().trim().max(30).optional(),
   assignee: z.string().trim().max(50).optional(),

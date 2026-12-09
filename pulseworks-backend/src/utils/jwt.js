@@ -35,7 +35,8 @@ export function getAuthCookieOptions() {
   return {
     httpOnly: true,
     secure: env.isProduction,
-    sameSite: env.isProduction ? "strict" : "lax",
+    // Cross-origin Vercel frontend <-> Render backend requires SameSite=None over HTTPS in production
+    sameSite: env.isProduction ? "none" : "lax",
     maxAge: env.cookieMaxAgeMs,
     path: "/",
   };
