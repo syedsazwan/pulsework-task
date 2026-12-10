@@ -1,6 +1,12 @@
 import http from "node:http";
+import dns from "node:dns";
 import dotenv from "dotenv";
+
 dotenv.config();
+
+if (process.env.NODE_ENV !== "production") {
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+}
 
 import { env } from "./config/env.js";
 import { createApp } from "./app.js";

@@ -1,13 +1,13 @@
 import axios from 'axios'
 import { ImagePlus, Loader2, Paperclip, Trash2, UploadCloud } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
+import { API_BASE_URL } from '@/lib/apiClient'
 import type { TaskAttachment } from '@/lib/mock-data'
 import { cn } from '@/lib/utils'
 
 const MAX_BYTES    = 5 * 1024 * 1024
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-const API_BASE     = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api').trim().replace(/\/+$/, '')
-const UPLOAD_URL   = `${API_BASE}/upload/attachment`
+const UPLOAD_URL   = `${API_BASE_URL}/upload/attachment`
 
 interface FileUploadProps {
   value: TaskAttachment | null
